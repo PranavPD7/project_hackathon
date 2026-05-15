@@ -1,0 +1,25 @@
+# Environment & secrets
+.env
+hackenv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Temp/test files
+scripts/list_deployments.py
+
+# Sentence-transformers model cache
+.cache/
