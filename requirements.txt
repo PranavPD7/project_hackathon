@@ -38,3 +38,6 @@ apscheduler==3.10.4
 # ── Utilities ────────────────────────────────────────────────
 python-dateutil==2.9.0
 numpy==1.26.4
+
+# ── Local Embeddings ─────────────────────────────────────────
+sentence-transformers>=3.0.0
