@@ -26,6 +26,8 @@ from backend.routers import (
     scheduler_router,
     memory_router,
     graph_router,
+    chat_router,
+    planner_router,
 )
 
 app = FastAPI(
@@ -53,6 +55,8 @@ app.include_router(followups_router)
 app.include_router(scheduler_router)
 app.include_router(memory_router)
 app.include_router(graph_router)
+app.include_router(chat_router)
+app.include_router(planner_router)
 
 
 @app.get("/", tags=["Health"])

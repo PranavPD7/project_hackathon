@@ -63,6 +63,12 @@ def _extract_json(raw: str) -> Any:
 class AIProcessor:
 
     # ------------------------------------------------------------------
+    # Direct chat access (for chatbot agent)
+    # ------------------------------------------------------------------
+    def _direct_chat(self, system: str, user: str, temperature: float = 0.3) -> str:
+        return _chat(system, user, temperature)
+
+    # ------------------------------------------------------------------
     # 1. Summarize transcript
     # ------------------------------------------------------------------
     def summarize(self, transcript: str) -> str:

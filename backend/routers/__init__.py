@@ -5,6 +5,8 @@ from backend.routers.followups import router as followups_router
 from backend.routers.scheduler import router as scheduler_router
 from backend.routers.memory import router as memory_router
 from backend.routers.graph import router as graph_router
+from backend.routers.chat import router as chat_router
+from backend.routers.planner import router as planner_router
 
 __all__ = [
     "meetings_router",
@@ -14,4 +16,6 @@ __all__ = [
     "scheduler_router",
     "memory_router",
     "graph_router",
+    "chat_router",
+    "planner_router",
 ]

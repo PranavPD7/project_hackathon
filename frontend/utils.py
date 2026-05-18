@@ -88,3 +88,43 @@ def fmt_date(dt_str: str | None) -> str:
         return dt.strftime("%b %d, %Y %H:%M")
     except Exception:
         return dt_str
+
+
+# ── Shared sidebar navigation (hides auto-nav, builds mode-aware links) ──────
+
+def setup_sidebar():
+    """Hide default Streamlit page nav and render mode-aware sidebar."""
+    hide_css = """<style>[data-testid="stSidebarNav"] {display: none;}</style>"""
+    st.markdown(hide_css, unsafe_allow_html=True)
+
+    if not st.session_state.get("logged_in"):
+        return
+
+    user = st.session_state["username"]
+    mode = st.session_state["mode"]
+
+    st.sidebar.title(f"{'👔' if mode == 'Manager' else '👤'} {user}")
+    st.sidebar.caption(f"Mode: **{mode}**")
+    st.sidebar.markdown("---")
+    st.sidebar.markdown("### 📂 Navigation")
+
+    if mode == "Manager":
+        st.sidebar.page_link("app.py", label="🏠 Home")
+        st.sidebar.page_link("pages/1_Dashboard.py", label="📊 Team Dashboard")
+        st.sidebar.page_link("pages/2_Ingest_Meeting.py", label="📝 Ingest Meeting")
+        st.sidebar.page_link("pages/3_Tasks.py", label="✅ Tasks (Team)")
+        st.sidebar.page_link("pages/4_Blockers.py", label="🚧 Blockers")
+        st.sidebar.page_link("pages/5_Scheduler.py", label="📅 Scheduler")
+        st.sidebar.page_link("pages/7_Follow_Ups.py", label="🔔 Follow-Ups")
+        st.sidebar.page_link("pages/9_AI_Assistant.py", label="🤖 AI Assistant")
+    else:
+        st.sidebar.page_link("app.py", label="🏠 Home")
+        st.sidebar.page_link("pages/1_Dashboard.py", label="📊 My Dashboard")
+        st.sidebar.page_link("pages/3_Tasks.py", label="✅ My Tasks")
+        st.sidebar.page_link("pages/9_AI_Assistant.py", label="🤖 AI Assistant")
+
+    st.sidebar.markdown("---")
+    if st.sidebar.button("🚪 Logout"):
+        for key in ["logged_in", "username", "mode"]:
+            st.session_state.pop(key, None)
+        st.rerun()

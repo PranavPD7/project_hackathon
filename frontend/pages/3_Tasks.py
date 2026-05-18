@@ -5,20 +5,35 @@ import streamlit as st
 import pandas as pd
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
-from frontend.utils import api_get, api_patch, api_post, priority_badge, status_badge, fmt_date
+from frontend.utils import api_get, api_patch, api_post, priority_badge, status_badge, fmt_date, setup_sidebar
 
 st.set_page_config(page_title="Tasks", page_icon="✅", layout="wide")
+
+if not st.session_state.get("logged_in"):
+    st.warning("Please sign in from the home page first.")
+    st.stop()
+
+setup_sidebar()
+
 st.title("✅ Tasks")
+st.caption(f"Signed in as **{st.session_state['username']}** | Mode: {st.session_state['mode']}")
 st.markdown("---")
 
 # ── Filters ───────────────────────────────────────────────────────────────────
+_user = st.session_state["username"]
+_mode = st.session_state["mode"]
+
 col1, col2, col3 = st.columns(3)
 with col1:
     status_filter = st.selectbox("Filter by Status", ["All", "Pending", "In Progress", "Blocked", "Escalated", "Done"])
 with col2:
     priority_filter = st.selectbox("Filter by Priority", ["All", "Critical", "High", "Medium", "Low"])
 with col3:
-    owner_filter = st.text_input("Filter by Owner", placeholder="e.g. Pranav")
+    if _mode == "Manager":
+        owner_filter = st.text_input("Filter by Owner", placeholder="e.g. Pranav")
+    else:
+        owner_filter = _user
+        st.text_input("Owner", value=_user, disabled=True)
 
 params = {}
 if status_filter != "All":
@@ -75,7 +90,7 @@ else:
             index=["Low", "Medium", "High", "Critical"].index(selected_task.get("priority", "Medium")),
         )
     with col_c:
-        new_owner = st.text_input("Owner", value=selected_task.get("owner") or "")
+        new_owner = st.text_input("Owner", value=selected_task.get("owner") or "", key="edit_owner")
 
     if st.button("💾 Save Changes", type="primary"):
         result = api_patch(f"/tasks/{selected_id}", {

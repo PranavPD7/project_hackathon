@@ -6,9 +6,19 @@ import pandas as pd
 import plotly.express as px
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
-from frontend.utils import api_get, api_post, fmt_date
+from frontend.utils import api_get, api_post, fmt_date, setup_sidebar
 
 st.set_page_config(page_title="Scheduler", page_icon="📅", layout="wide")
+
+if not st.session_state.get("logged_in"):
+    st.warning("Please sign in from the home page first.")
+    st.stop()
+if st.session_state.get("mode") != "Manager":
+    st.error("This page is only available in Manager mode.")
+    st.stop()
+
+setup_sidebar()
+
 st.title("📅 Scheduling & Orchestration Engine")
 st.markdown("Dynamic weighted priority scheduling with emergency override capabilities.")
 st.markdown("---")

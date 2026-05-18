@@ -4,9 +4,16 @@ Page 6 — Memory Search: semantic search over pgvector transcript embeddings
 import streamlit as st
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
-from frontend.utils import api_post, api_get, fmt_date
+from frontend.utils import api_post, api_get, fmt_date, setup_sidebar
 
 st.set_page_config(page_title="Memory Search", page_icon="🧠", layout="wide")
+
+if not st.session_state.get("logged_in"):
+    st.warning("Please sign in from the home page first.")
+    st.stop()
+
+setup_sidebar()
+
 st.title("🧠 Semantic Memory Search")
 st.markdown(
     "Search across all historical meeting transcripts using AI embeddings + pgvector. "
