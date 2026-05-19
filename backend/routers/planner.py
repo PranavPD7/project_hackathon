@@ -204,3 +204,120 @@ def get_personal_status(user: str, db: Session = Depends(get_db)):
         "urgent_deadlines": urgent,
         "completion_rate": f"{len(done)/len(tasks)*100:.0f}%" if tasks else "N/A",
     }
+
+
+@router.post("/smart-replan")
+def smart_replan(payload: dict, db: Session = Depends(get_db)):
+    """
+    Dependency-aware replanning after a schedule change.
+    Input: {
+        "user": "Pranav",
+        "change_description": "Moved architecture walkthrough from Monday to Wednesday",
+        "hours_per_day": 6
+    }
+    Output: Restructured plan that respects dependency chains and flags deadline risks.
+    """
+    user = payload.get("user", "").strip()
+    change_desc = payload.get("change_description", "").strip()
+    hours_per_day = payload.get("hours_per_day", 6)
+
+    if not user:
+        raise HTTPException(status_code=400, detail="user is required")
+    if not change_desc:
+        raise HTTPException(status_code=400, detail="change_description is required")
+
+    # Get all pending tasks with dependencies
+    tasks = (
+        db.query(Task)
+        .filter(Task.owner.ilike(f"%{user}%"), Task.status.notin_(["Done"]))
+        .order_by(Task.priority_score.desc())
+        .all()
+    )
+
+    if not tasks:
+        return {"user": user, "plan": "No pending tasks to replan.", "risks": []}
+
+    # Recalculate scores
+    for t in tasks:
+        t.priority_score = compute_priority_score(t)
+    db.commit()
+    tasks.sort(key=lambda t: t.priority_score, reverse=True)
+
+    # Get blockers
+    blockers = db.query(Blocker).filter(Blocker.is_resolved == False).limit(10).all()
+    blocker_text = "\n".join(f"- [{b.severity}] {b.description}" for b in blockers) or "None"
+
+    # Build task list with dependency info
+    task_lines = []
+    for t in tasks:
+        dl = t.deadline.strftime("%Y-%m-%d %H:%M") if t.deadline else "no deadline"
+        dep = f" | BLOCKED BY: {t.dependency}" if t.dependency else ""
+        task_lines.append(
+            f"- \"{t.title}\" | priority:{t.priority} | score:{t.priority_score:.2f} | "
+            f"deadline:{dl} | status:{t.status}{dep}"
+        )
+    task_text = "\n".join(task_lines)
+
+    # Get current calendar events if connected
+    calendar_context = ""
+    try:
+        from backend.services import google_calendar as gcal
+        if gcal.is_authenticated():
+            events = gcal.list_events()
+            if events:
+                event_lines = [f"- {e['summary']} | {e['start']} → {e['end']}" for e in events[:10]]
+                calendar_context = f"\n\nCURRENT CALENDAR EVENTS:\n" + "\n".join(event_lines)
+    except Exception:
+        pass
+
+    system = f"""You are an intelligent schedule replanning AI for {user}.
+Today is {datetime.utcnow().strftime('%A, %B %d, %Y')}.
+Available: {hours_per_day} hours per day.
+
+A SCHEDULE CHANGE has occurred:
+>>> {change_desc} <<<
+
+You must now RESTRUCTURE the entire plan considering:
+
+1. **DEPENDENCY CHAINS**: If Task A blocks Task B, Task A MUST be scheduled before Task B. 
+   - If Task A was moved later, Task B and everything downstream must also move.
+   - Explicitly identify which tasks are now forced to shift.
+
+2. **DEADLINE RISKS**: After restructuring, check if any deadlines are now impossible to meet.
+   - Flag them clearly with ⚠️ DEADLINE AT RISK
+   - Suggest mitigation (work overtime, delegate, request extension)
+
+3. **PRIORITY PRESERVATION**: Keep the highest-priority items as early as possible.
+   - If a blocker moved later, the blocked tasks can use the freed-up earlier slot for other work.
+
+4. **CONFLICT DETECTION**: If the change creates overlapping meetings/tasks, resolve them.
+
+FORMAT YOUR RESPONSE AS:
+
+**📋 IMPACT ANALYSIS:**
+- What changed and what's affected downstream
+
+**⚠️ RISKS IDENTIFIED:**
+- Any deadlines at risk, dependency violations, or conflicts
+
+**📅 RESTRUCTURED PLAN:**
+(Day-by-day time-blocked schedule)
+
+**💡 RECOMMENDATIONS:**
+- Suggestions to stay on track despite the change
+
+Active blockers:
+{blocker_text}
+{calendar_context}"""
+
+    user_prompt = f"""Here are my tasks:\n{task_text}\n\nThe change was: {change_desc}\n\nRestructure my plan."""
+
+    plan = _ai._direct_chat(system, user_prompt)
+
+    return {
+        "user": user,
+        "change": change_desc,
+        "date": datetime.utcnow().strftime("%Y-%m-%d"),
+        "tasks_count": len(tasks),
+        "restructured_plan": plan,
+    }

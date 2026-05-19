@@ -19,6 +19,28 @@ hide_pages_css = """
 st.markdown(hide_pages_css, unsafe_allow_html=True)
 
 
+# ── Handle Google OAuth callback (code in URL from redirect) ──────────────────
+query_params = st.query_params
+if "code" in query_params and not st.session_state.get("_oauth_handled"):
+    import requests
+    code = query_params["code"]
+    try:
+        resp = requests.get(
+            "http://localhost:8000/calendar/callback",
+            params={"code": code},
+            timeout=15,
+        )
+        if resp.status_code == 200:
+            st.session_state["_oauth_handled"] = True
+            st.session_state["google_calendar_connected"] = True
+            st.query_params.clear()
+            st.toast("✅ Google Calendar connected!", icon="📆")
+        else:
+            st.error(f"OAuth failed: {resp.text}")
+    except Exception as e:
+        st.error(f"OAuth error: {e}")
+
+
 def logout():
     """Clear session and force re-login."""
     for key in ["logged_in", "username", "mode"]:
@@ -45,11 +67,13 @@ if st.session_state.get("logged_in"):
         st.sidebar.page_link("pages/4_Blockers.py", label="🚧 Blockers")
         st.sidebar.page_link("pages/5_Scheduler.py", label="📅 Scheduler")
         st.sidebar.page_link("pages/7_Follow_Ups.py", label="🔔 Follow-Ups")
+        st.sidebar.page_link("pages/10_Calendar.py", label="📆 Calendar")
         st.sidebar.page_link("pages/9_AI_Assistant.py", label="🤖 AI Assistant")
     else:
         st.sidebar.page_link("app.py", label="🏠 Home")
         st.sidebar.page_link("pages/1_Dashboard.py", label="📊 My Dashboard")
         st.sidebar.page_link("pages/3_Tasks.py", label="✅ My Tasks")
+        st.sidebar.page_link("pages/10_Calendar.py", label="📆 Calendar")
         st.sidebar.page_link("pages/9_AI_Assistant.py", label="🤖 AI Assistant")
 
     st.sidebar.markdown("---")

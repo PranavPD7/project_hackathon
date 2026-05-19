@@ -7,6 +7,8 @@ from backend.routers.memory import router as memory_router
 from backend.routers.graph import router as graph_router
 from backend.routers.chat import router as chat_router
 from backend.routers.planner import router as planner_router
+from backend.routers.calendar import router as calendar_router
+from backend.routers.teams import router as teams_router
 
 __all__ = [
     "meetings_router",
@@ -18,4 +20,6 @@ __all__ = [
     "graph_router",
     "chat_router",
     "planner_router",
+    "calendar_router",
+    "teams_router",
 ]

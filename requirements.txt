@@ -27,6 +27,11 @@ requests==2.32.3
 # ── Microsoft Graph API ───────────────────────────────────────
 msal==1.28.0
 
+# ── Google Calendar / Meet ────────────────────────────────────
+google-auth==2.29.0
+google-auth-oauthlib==1.2.0
+google-api-python-client==2.127.0
+
 # ── Data Validation & Settings ───────────────────────────────
 pydantic==2.7.1
 pydantic-settings==2.3.0

@@ -4,7 +4,7 @@ Page 2 — Ingest Meeting: manual transcript upload or Teams pull
 import streamlit as st
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
-from frontend.utils import api_post, fmt_date, setup_sidebar
+from utils import api_post, fmt_date, setup_sidebar
 
 st.set_page_config(page_title="Ingest Meeting", page_icon="📝", layout="wide")
 

@@ -3,7 +3,7 @@ AI Assistant Chatbot — Conversational task management.
 Talks to POST /chat endpoint which can execute actions (mark done, assign, create, etc.)
 """
 import streamlit as st
-from frontend.utils import api_post, setup_sidebar
+from utils import api_post, setup_sidebar
 
 st.set_page_config(page_title="AI Assistant", page_icon="🤖", layout="wide")
 
@@ -65,7 +65,13 @@ if prompt := st.chat_input("Type a message... (e.g., 'What are my top tasks?')")
     with st.chat_message("assistant"):
         with st.spinner("Thinking..."):
             try:
-                result = api_post("/chat/", {"message": prompt, "user": user})
+                # Send conversation history for multi-turn context
+                history_for_api = [
+                    {"role": m["role"], "content": m["content"]}
+                    for m in st.session_state.chat_messages[:-1]  # exclude the message we just appended
+                    if m["role"] in ("user", "assistant")
+                ]
+                result = api_post("/chat/", {"message": prompt, "user": user, "history": history_for_api})
 
                 if isinstance(result, dict) and "reply" in result:
                     reply = result["reply"]

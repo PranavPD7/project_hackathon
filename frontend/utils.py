@@ -25,15 +25,19 @@ def api_get(path: str, params: dict | None = None) -> dict | list | None:
 
 
 def api_post(path: str, json_body: dict) -> dict | None:
+    r = None
     try:
-        r = requests.post(f"{BACKEND_URL}{path}", json=json_body, timeout=60)
+        r = requests.post(f"{BACKEND_URL}{path}", json=json_body, timeout=300)
         r.raise_for_status()
         return r.json()
     except requests.exceptions.ConnectionError:
         st.error("Cannot connect to backend. Make sure FastAPI is running on port 8000.")
         return None
     except Exception as e:
-        st.error(f"API error [{r.status_code}]: {r.text if 'r' in dir() else e}")
+        if r is not None:
+            st.error(f"API error [{r.status_code}]: {r.text[:500]}")
+        else:
+            st.error(f"API error: {e}")
         return None
 
 
@@ -116,12 +120,15 @@ def setup_sidebar():
         st.sidebar.page_link("pages/4_Blockers.py", label="🚧 Blockers")
         st.sidebar.page_link("pages/5_Scheduler.py", label="📅 Scheduler")
         st.sidebar.page_link("pages/7_Follow_Ups.py", label="🔔 Follow-Ups")
+        st.sidebar.page_link("pages/10_Calendar.py", label="📆 Google Calendar")
+        st.sidebar.page_link("pages/11_Teams.py", label="📅 Teams Calendar")
         st.sidebar.page_link("pages/9_AI_Assistant.py", label="🤖 AI Assistant")
     else:
         st.sidebar.page_link("app.py", label="🏠 Home")
         st.sidebar.page_link("pages/1_Dashboard.py", label="📊 My Dashboard")
         st.sidebar.page_link("pages/3_Tasks.py", label="✅ My Tasks")
-        st.sidebar.page_link("pages/9_AI_Assistant.py", label="🤖 AI Assistant")
+        st.sidebar.page_link("pages/10_Calendar.py", label="📆 Google Calendar")
+        st.sidebar.page_link("pages/11_Teams.py", label="📅 Teams Calendar")
 
     st.sidebar.markdown("---")
     if st.sidebar.button("🚪 Logout"):

@@ -50,6 +50,21 @@ def _chat(system: str, user: str, temperature: float = 0.2) -> str:
     return data["choices"][0]["message"]["content"].strip()
 
 
+def _chat_with_history(system: str, history: list[dict], temperature: float = 0.2) -> str:
+    """Chat with full conversation history. history = [{"role": "user"|"assistant", "content": "..."}]"""
+    messages = [{"role": "system", "content": system}]
+    messages.extend(history)
+    body = {
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": 16000,
+    }
+    resp = _req.post(_CHAT_URL, headers=_HEADERS, json=body, proxies=_PROXY, verify=False, timeout=180)
+    resp.raise_for_status()
+    data = resp.json()
+    return data["choices"][0]["message"]["content"].strip()
+
+
 def _extract_json(raw: str) -> Any:
     """Pull the first JSON object/array out of a model response."""
     match = re.search(r"(\{.*\}|\[.*\])", raw, re.DOTALL)
@@ -67,6 +82,9 @@ class AIProcessor:
     # ------------------------------------------------------------------
     def _direct_chat(self, system: str, user: str, temperature: float = 0.3) -> str:
         return _chat(system, user, temperature)
+
+    def _direct_chat_with_history(self, system: str, history: list[dict], temperature: float = 0.3) -> str:
+        return _chat_with_history(system, history, temperature)
 
     # ------------------------------------------------------------------
     # 1. Summarize transcript

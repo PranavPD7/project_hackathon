@@ -6,7 +6,7 @@ import pandas as pd
 import plotly.express as px
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
-from frontend.utils import api_get, api_post, api_patch, fmt_date, RISK_COLORS, setup_sidebar
+from utils import api_get, api_post, api_patch, fmt_date, RISK_COLORS, setup_sidebar
 
 st.set_page_config(page_title="Dashboard", page_icon="📊", layout="wide")
 
@@ -126,101 +126,186 @@ if mode == "Manager":
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# USER MODE — Personal Dashboard
+# USER MODE — Personal Dashboard with AI Assistant
 # ══════════════════════════════════════════════════════════════════════════════
 else:
-    st.title(f"📊 My Dashboard")
-    st.caption(f"Signed in as **{user}**")
+    st.title(f"👋 Hey {user}!")
 
-    # ── Personal Status ───────────────────────────────────────────────────────
-    st.header("📈 My Status")
-    try:
-        status = api_get(f"/planner/my-status?user={user}")
-        if isinstance(status, dict) and "pending" in status:
-            col1, col2, col3, col4 = st.columns(4)
-            col1.metric("⏳ Pending", status.get("pending", 0))
-            col2.metric("🔄 In Progress", status.get("in_progress", 0))
-            col3.metric("✅ Done", status.get("done", 0))
-            col4.metric("📈 Completion", status.get("completion_rate", "N/A"))
-
-            urgent = status.get("urgent_deadlines", [])
-            if urgent:
-                st.warning(f"⚠️ {len(urgent)} task(s) due in the next 3 days!")
-                for u in urgent:
-                    st.write(f"  - **{u['title']}** — due {u['deadline'][:10]} ({u['priority']})")
-        else:
-            st.info("No task data found yet.")
-    except Exception as e:
-        st.error(f"Backend error: {e}")
-
-    st.divider()
-
-    # ── My Tasks ──────────────────────────────────────────────────────────────
-    st.header("📋 My Tasks")
+    # ── Load task data ────────────────────────────────────────────────────────
     tasks = api_get(f"/tasks/?owner={user}") or []
     pending = [t for t in tasks if t.get("status") != "Done"]
-    done = [t for t in tasks if t.get("status") == "Done"]
+    done_tasks = [t for t in tasks if t.get("status") == "Done"]
 
-    if pending:
-        pending.sort(key=lambda x: x.get("priority_score", 0), reverse=True)
-        for t in pending:
-            priority_colors = {"Critical": "🔴", "High": "🟠", "Medium": "🟡", "Low": "🟢"}
-            icon = priority_colors.get(t.get("priority", ""), "⚪")
-            dl = t.get("deadline", "")
-            dl_str = f" | Due: {dl[:10]}" if dl else ""
-            score = t.get("priority_score", 0)
+    # ── Deadline Reminders (top banner) ───────────────────────────────────────
+    from datetime import datetime, timedelta
+    now = datetime.now()
+    urgent_tasks = []
+    blocked_tasks = []
 
-            col1, col2, col3 = st.columns([6, 2, 2])
-            with col1:
-                st.write(f"{icon} **{t['title']}**{dl_str}")
-            with col2:
-                st.caption(f"Score: {score:.2f} | {t.get('status', '')}")
-            with col3:
-                if st.button("✅ Done", key=f"done_{t['id']}"):
-                    api_patch(f"/tasks/{t['id']}", {"status": "Done"})
-                    st.rerun()
-    else:
-        st.success("All caught up! No pending tasks. 🎉")
+    # Fetch active blockers to identify externally blocked tasks
+    blockers_list = api_get("/blockers/", params={"unresolved_only": True}) or []
+    blocker_descriptions = [b.get("description", "").lower() for b in blockers_list]
 
-    if done:
-        with st.expander(f"✅ Completed ({len(done)})"):
-            for t in done:
-                st.write(f"~~{t['title']}~~")
+    for t in pending:
+        title_lower = t.get("title", "").lower()
+        # Check if this task is externally blocked
+        is_blocked = any(
+            title_lower in desc or desc in title_lower
+            for desc in blocker_descriptions
+            if desc
+        ) or t.get("dependency")
+
+        if is_blocked:
+            blocked_tasks.append({"title": t["title"], "priority": t.get("priority", "")})
+            continue
+
+        dl = t.get("deadline")
+        if dl:
+            try:
+                deadline_dt = datetime.fromisoformat(dl.replace("Z", "+00:00")).replace(tzinfo=None)
+                hours_left = (deadline_dt - now).total_seconds() / 3600
+                if hours_left <= 24 and hours_left > 0:
+                    urgent_tasks.append({"title": t["title"], "deadline": dl[:10], "priority": t.get("priority", ""), "hours_left": hours_left})
+            except Exception:
+                pass
+
+    if urgent_tasks:
+        st.warning(f"⏰ **{len(urgent_tasks)} task(s) due within 24 hours!**")
+        for u in sorted(urgent_tasks, key=lambda x: x["hours_left"]):
+            st.markdown(f"  ⚠️ **Due in {int(u['hours_left'])}h**: {u['title']} — deadline {u['deadline']} ({u['priority']})")
+
+    if blocked_tasks:
+        st.info(f"🚧 **{len(blocked_tasks)} task(s) blocked by external dependencies:**")
+        for b in blocked_tasks:
+            st.markdown(f"  🔒 {b['title']} ({b['priority']})")
+
+    if urgent_tasks or blocked_tasks:
+        st.divider()
+
+    # ── KPI Metrics ───────────────────────────────────────────────────────────
+    col1, col2, col3, col4 = st.columns(4)
+    col1.metric("⏳ Pending", len([t for t in pending if t.get("status") == "Pending"]))
+    col2.metric("🔄 In Progress", len([t for t in pending if t.get("status") == "In Progress"]))
+    col3.metric("✅ Done", len(done_tasks))
+    completion = f"{len(done_tasks)*100//(len(tasks) or 1)}%" if tasks else "N/A"
+    col4.metric("📈 Completion", completion)
+
+    # ── Charts Row ────────────────────────────────────────────────────────────
+    col_left, col_right = st.columns(2)
+
+    with col_left:
+        st.subheader("Task Priority Breakdown")
+        if tasks:
+            priority_counts = {}
+            for t in tasks:
+                p = t.get("priority", "Medium")
+                priority_counts[p] = priority_counts.get(p, 0) + 1
+            fig = px.pie(
+                values=list(priority_counts.values()),
+                names=list(priority_counts.keys()),
+                color=list(priority_counts.keys()),
+                color_discrete_map={"Critical": "#e74c3c", "High": "#e67e22", "Medium": "#f1c40f", "Low": "#2ecc71"},
+                hole=0.4,
+            )
+            fig.update_layout(margin=dict(t=20, b=20, l=20, r=20))
+            st.plotly_chart(fig, use_container_width=True)
+        else:
+            st.info("No tasks yet.")
+
+    with col_right:
+        st.subheader("Task Status Overview")
+        if tasks:
+            status_counts = {}
+            for t in tasks:
+                s = t.get("status", "Pending")
+                status_counts[s] = status_counts.get(s, 0) + 1
+            fig2 = px.pie(
+                values=list(status_counts.values()),
+                names=list(status_counts.keys()),
+                color=list(status_counts.keys()),
+                color_discrete_map={"Pending": "#e74c3c", "In Progress": "#3498db", "Done": "#2ecc71"},
+                hole=0.4,
+            )
+            fig2.update_layout(margin=dict(t=20, b=20, l=20, r=20))
+            st.plotly_chart(fig2, use_container_width=True)
+        else:
+            st.info("No tasks yet.")
 
     st.divider()
 
-    # ── Plan My Day ───────────────────────────────────────────────────────────
-    st.header("📅 Plan My Day")
-    col1, col2 = st.columns([3, 1])
-    with col2:
-        hours = st.number_input("Hours available", min_value=1, max_value=12, value=8)
-    with col1:
-        plan_btn = st.button("🧠 Generate AI Daily Plan", type="primary", use_container_width=True)
+    # ── AI Assistant (embedded) ───────────────────────────────────────────────
+    st.subheader("🤖 AI Assistant")
 
-    if plan_btn:
-        with st.spinner("AI is planning your day..."):
-            result = api_post("/planner/my-plan", {"user": user, "hours_available": hours})
-            if isinstance(result, dict) and "plan" in result:
-                st.success(f"Plan generated — {result.get('tasks_count', 0)} tasks considered")
-                st.markdown(result["plan"])
-            else:
-                st.error(f"Failed: {result}")
+    # Initialize chat state
+    if "dash_chat_messages" not in st.session_state:
+        st.session_state.dash_chat_messages = [
+            {"role": "assistant", "content": f"Hey {user}! I'm your AI assistant. Ask me to plan your day, schedule meetings, manage tasks, or anything else."}
+        ]
 
-    st.divider()
+    # Expandable chat — shows last few messages in compact view, full on expand
+    if "dash_chat_expanded" not in st.session_state:
+        st.session_state.dash_chat_expanded = False
 
-    # ── Plan My Week ──────────────────────────────────────────────────────────
-    st.header("📆 Plan My Week")
-    col1, col2 = st.columns([3, 1])
-    with col2:
-        hrs_day = st.number_input("Hours/day", min_value=1, max_value=10, value=6)
-    with col1:
-        week_btn = st.button("🧠 Generate AI Weekly Plan", use_container_width=True)
+    # Display chat messages
+    chat_container = st.container(height=400 if st.session_state.dash_chat_expanded else 200)
+    with chat_container:
+        for msg in st.session_state.dash_chat_messages:
+            with st.chat_message(msg["role"]):
+                st.markdown(msg["content"])
+                if "actions" in msg and msg["actions"]:
+                    with st.expander("🔧 Actions taken"):
+                        for action in msg["actions"]:
+                            st.code(action, language="text")
 
-    if week_btn:
-        with st.spinner("AI is planning your week..."):
-            result = api_post("/planner/weekly-plan", {"user": user, "hours_per_day": hrs_day})
-            if isinstance(result, dict) and "plan" in result:
-                st.success(f"Weekly plan — {result.get('tasks_count', 0)} tasks distributed")
-                st.markdown(result["plan"])
-            else:
-                st.error(f"Failed: {result}")
+    # Chat input bar
+    if prompt := st.chat_input("Ask me anything — plan my day, schedule meetings, show priorities, replan my week..."):
+        st.session_state.dash_chat_expanded = True
+        st.session_state.dash_chat_messages.append({"role": "user", "content": prompt})
+
+        with chat_container:
+            with st.chat_message("user"):
+                st.markdown(prompt)
+
+            with st.chat_message("assistant"):
+                with st.spinner("Thinking..."):
+                    try:
+                        history_for_api = [
+                            {"role": m["role"], "content": m["content"]}
+                            for m in st.session_state.dash_chat_messages[:-1]
+                            if m["role"] in ("user", "assistant")
+                        ]
+                        result = api_post("/chat/", {"message": prompt, "user": user, "history": history_for_api})
+
+                        if isinstance(result, dict) and "reply" in result:
+                            reply = result["reply"]
+                            actions = result.get("actions_taken", [])
+                            st.markdown(reply)
+                            if actions:
+                                with st.expander("🔧 Actions taken"):
+                                    for action in actions:
+                                        st.code(str(action), language="text")
+                            st.session_state.dash_chat_messages.append({
+                                "role": "assistant",
+                                "content": reply,
+                                "actions": [str(a) for a in actions] if actions else [],
+                            })
+                        else:
+                            error_msg = f"Unexpected response: {result}"
+                            st.error(error_msg)
+                            st.session_state.dash_chat_messages.append({"role": "assistant", "content": f"❌ {error_msg}"})
+                    except Exception as e:
+                        error_msg = f"Error: {e}"
+                        st.error(error_msg)
+                        st.session_state.dash_chat_messages.append({"role": "assistant", "content": f"❌ {error_msg}"})
+
+        st.rerun()
+
+    # Clear chat button
+    col_clear, _ = st.columns([1, 5])
+    with col_clear:
+        if st.button("🗑️ Clear Chat"):
+            st.session_state.dash_chat_messages = [
+                {"role": "assistant", "content": f"Hey {user}! Fresh start. What can I help with?"}
+            ]
+            st.session_state.dash_chat_expanded = False
+            st.rerun()

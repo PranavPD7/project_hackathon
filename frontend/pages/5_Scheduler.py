@@ -6,7 +6,7 @@ import pandas as pd
 import plotly.express as px
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
-from frontend.utils import api_get, api_post, fmt_date, setup_sidebar
+from utils import api_get, api_post, fmt_date, setup_sidebar
 
 st.set_page_config(page_title="Scheduler", page_icon="📅", layout="wide")
 

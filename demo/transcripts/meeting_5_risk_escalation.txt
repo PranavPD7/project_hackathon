@@ -1,0 +1,64 @@
+Risk Escalation - Project Aurora Sprint 14 Mid-Sprint Review
+
+Date: May 15, 2026
+Attendees: Sarah Chen (Scrum Master), Ravi Mehta (Tech Lead), Lisa Park (Backend Dev), Anil Kumar (DevOps), Tom Wilson (Product Owner), Maria Santos (Engineering Manager)
+
+---
+
+Maria Santos: Sarah called this escalation meeting because we have some risk items to discuss. Sarah, take us through it.
+
+Sarah Chen: Thanks Maria. So here's the situation. We have a critical client demo on May 22nd. Our full-stack developer Pranav has been on leave since May 2nd and returns May 19th. He has seven tasks assigned to him, including three critical items for the demo. I want to make sure we have a mitigation plan.
+
+Maria Santos: Seven tasks in four days? Walk me through them.
+
+Sarah Chen: In priority order: One — fix the duplicate payment race condition, critical, blocks everything else. Two — add Kubernetes health check endpoints, high priority, blocks Anil's deployment. Three — implement Stripe webhook handler, critical, core demo feature. Four — build fraud detection flag system, high priority, client requested. Five — build dashboard chart components, high priority, demo feature. Six — refactor payment service to event-driven architecture, critical, but can partially overlap with webhook work. Seven — implement notification dispatcher with SMS support, medium priority.
+
+Maria Santos: And there's no way to redistribute any of this?
+
+Ravi Mehta: The payment-related items are all in Pranav's domain — he built the module, he knows the codebase. Lisa could potentially help with the dashboard charts since those are more frontend.
+
+Lisa Park: I can definitely take on the React chart components. I've worked with Recharts before. That would free up maybe a day for Pranav.
+
+Sarah Chen: That would help. So if Lisa takes the dashboard charts, Pranav has six items.
+
+Maria Santos: What's the risk of him not completing everything?
+
+Ravi Mehta: Realistic assessment — he'll get the critical items done. The webhook handler and bug fix are his bread and butter. Health endpoints are trivial — one hour max. Fraud detection is maybe two hours. The event-driven refactor is the risky one. That's a full day of work minimum.
+
+Tom Wilson: Can we defer the event-driven refactor? It's not needed for the demo.
+
+Ravi Mehta: We can show the demo with REST calls. The refactor is for production scalability. So yes, we can defer it to sprint 15.
+
+Sarah Chen: That helps a lot. So revised scope for Pranav before the demo: bug fix, health endpoints, webhook handler, fraud detection, notification dispatcher. Five items, minus the charts which Lisa takes, minus the architecture refactor which is deferred.
+
+Maria Santos: What about the CI/CD review Anil needs?
+
+Anil Kumar: I can work around it. I'll keep the old Jenkins pipeline as fallback for Pranav's service. He can review the GitHub Actions migration after the demo.
+
+Maria Santos: Good. So the revised plan is five items for Pranav plus the CI/CD review post-demo. What's our confidence level?
+
+Ravi Mehta: With the revised scope, I'd say eighty percent confident. The main risk is if the duplicate payment bug is more complex than Lisa's analysis suggests.
+
+Lisa Park: I'm pretty confident in my analysis. The fix is straightforward — atomic upsert with a unique constraint. If Pranav hits issues, I can pair with him.
+
+Maria Santos: Okay. Here's what I want: one, Sarah sends Pranav a prioritized task list before Monday. Two, Ravi does the architecture walkthrough at ten AM Monday. Three, daily check-ins at four PM Monday through Thursday. Four, if anything is red by Tuesday end of day, we pull in a contractor.
+
+Sarah Chen: Got it. I'll set all of that up.
+
+Tom Wilson: One more thing — the client wants a fifteen-minute security architecture walkthrough during the demo. Pranav needs to review our PCI compliance documentation and be ready to present.
+
+Maria Santos: Add it to his prep list. Anything else?
+
+Ravi Mehta: Just one follow-up — can someone schedule a payment service code review for May 21st? I want to review Pranav's webhook implementation before the demo.
+
+Sarah Chen: Already on the calendar. Two PM on the 21st.
+
+Maria Santos: Good. Let's reconvene Tuesday evening for the first check-in. Meeting adjourned.
+
+Sarah Chen: Oh wait — one more blocker. The connection pool memory leak that Lisa found. If that's not fixed before we switch to event-driven processing, we'll have cascading failures in production. It's not a demo blocker but it's a production deployment blocker.
+
+Maria Santos: Prioritize it for sprint 15 then. Don't let it derail the demo. But Pranav should be aware of it.
+
+Ravi Mehta: Agreed. I'll add it to the debrief notes for his Monday walkthrough.
+
+Maria Santos: Alright, good work everyone. Let's execute.

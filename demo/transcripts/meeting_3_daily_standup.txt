@@ -1,0 +1,50 @@
+Daily Standup - Project Aurora - May 12, 2026
+
+Date: May 12, 2026
+Attendees: Sarah Chen (Scrum Master), Ravi Mehta (Tech Lead), Lisa Park (Backend Dev), Anil Kumar (DevOps)
+
+---
+
+Sarah Chen: Morning everyone. Quick standup. Lisa, you first.
+
+Lisa Park: Yesterday I finished setting up the Stripe sandbox environment. Test keys are in the vault, documentation is in Confluence. I also started investigating that duplicate payment bug — the one assigned to Pranav. I found the root cause.
+
+Ravi Mehta: Oh nice, what is it?
+
+Lisa Park: It's a race condition in the idempotency check. When two webhook retries hit within 50 milliseconds, the database transaction hasn't committed yet so the second request doesn't see the first one. We need a distributed lock or an atomic upsert.
+
+Ravi Mehta: Good find. Can you write up the fix approach so Pranav can implement it quickly when he's back?
+
+Lisa Park: Already started. I'll push a design doc to the repo today. The fix itself should take Pranav maybe two hours — it's an atomic upsert with a unique constraint on the idempotency key.
+
+Sarah Chen: Great. That de-risks the blocker. Ravi?
+
+Ravi Mehta: I finished the RabbitMQ setup and the message schema definitions. Published the event contracts to the shared schema repo. Also wrote the consumer base class that Pranav will extend. Today I'm working on the order-management publisher.
+
+Anil Kumar: On my end, I migrated two of the three services to GitHub Actions. Pranav's payment service is the last one — I need his custom build steps verified. I've left comments on the PR with questions for him. Also, the Kubernetes health check issue is now blocking me. I can't complete the Helm chart testing without those endpoints.
+
+Sarah Chen: Pranav is back Monday the 19th. Anil, is there anything else you can work on in the meantime?
+
+Anil Kumar: I'll work on the monitoring stack — Prometheus and Grafana dashboards. But I need those health endpoints by end of day May 20th or the deployment timeline slips.
+
+Sarah Chen: Noted. I'll make sure Pranav knows that's his first priority task.
+
+Ravi Mehta: Actually, I want to adjust priorities. When Pranav returns, his day one should be: morning — architecture walkthrough meeting with me. Then fix the duplicate payment bug since Lisa has the fix documented. Afternoon — health check endpoints so Anil is unblocked.
+
+Sarah Chen: So the order would be: 1) architecture catch-up, 2) payment bug fix, 3) health endpoints, 4) webhook handler, 5) dashboard charts. Correct?
+
+Ravi Mehta: Yes. And the RabbitMQ refactor can happen in parallel with the webhook handler since they're related. He should tackle them together.
+
+Lisa Park: One more thing — the client moved their internal review up by a day. The demo might be May 22nd instead of May 23rd. Tom is confirming today.
+
+Sarah Chen: That's concerning. If it's the 22nd, Pranav has one less day. I'll escalate to Tom.
+
+Ravi Mehta: Let's plan for the 22nd just in case. Better to be prepared.
+
+Sarah Chen: Agreed. Alright, that's it for today. I'll update the sprint board. Anything else?
+
+Anil Kumar: Nope, I'm good.
+
+Lisa Park: Same here.
+
+Sarah Chen: Great. See you all tomorrow.

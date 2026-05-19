@@ -28,7 +28,10 @@ from backend.routers import (
     graph_router,
     chat_router,
     planner_router,
+    calendar_router,
+    teams_router,
 )
+from backend.routers.reminders import router as reminders_router
 
 app = FastAPI(
     title="AI Workflow Orchestration Assistant",
@@ -57,6 +60,9 @@ app.include_router(memory_router)
 app.include_router(graph_router)
 app.include_router(chat_router)
 app.include_router(planner_router)
+app.include_router(calendar_router)
+app.include_router(teams_router)
+app.include_router(reminders_router)
 
 
 @app.get("/", tags=["Health"])

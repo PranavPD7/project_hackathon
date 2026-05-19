@@ -4,7 +4,7 @@ Page 6 — Memory Search: semantic search over pgvector transcript embeddings
 import streamlit as st
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
-from frontend.utils import api_post, api_get, fmt_date, setup_sidebar
+from utils import api_post, api_get, fmt_date, setup_sidebar
 
 st.set_page_config(page_title="Memory Search", page_icon="🧠", layout="wide")
 
