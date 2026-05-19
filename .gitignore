@@ -2,6 +2,15 @@
 .env
 hackenv/
 
+# OAuth tokens (sensitive)
+.google_token.json
+.google_verifier.json
+.ms_token.json
+.team_directory.json
+
+# Node
+node_modules/
+
 # Python
 __pycache__/
 *.pyc
