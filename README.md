@@ -82,44 +82,105 @@
 
 ---
 
-### Agentic Chat Pipeline — "Dosta"
+### Agentic RAG Pipeline — "Dosta" AI Assistant
+
+The chat agent uses a multi-node **Agentic RAG** (Retrieval-Augmented Generation) pipeline with query enhancement, intent classification, semantic retrieval, relevance grading, and query refinement loops — all orchestrated through GPT-4o.
 
 ```
- User Message
-      │
-      ▼
-┌─────────────────────┐
-│  Build Rich Context │  ← Current user's tasks, all team tasks, active blockers,
-│  (system prompt)    │    meeting history, Google Calendar events (7 days),
-│                     │    Teams/Outlook events (7 days), team directory
-└──────────┬──────────┘
-           │
-           ▼
-┌─────────────────────┐
-│  Azure GPT-4o       │  Conversational response + optional JSON action blocks
-│  with chat history  │  e.g. ```json { "action": "schedule_meeting", ... } ```
-└──────────┬──────────┘
-           │
-     ┌─────┴──────┐
-     │ Has actions?│
-     └─────┬──────┘
-       yes │         no → return text response
-           ▼
-┌─────────────────────┐
-│  Execute Actions    │  • schedule_meeting  → Google Calendar / Teams
-│  (with conflict     │  • cancel_meeting    → delete from calendar
-│   detection)        │  • focus_block       → create focus time
-│                     │  • mark_done         → update task status
-│                     │  • create_task       → insert new task
-│                     │  • resolve_blocker   → mark blocker resolved
-│                     │  • reschedule_meeting→ move to new time
-└──────────┬──────────┘
-           │
-           ▼
-┌─────────────────────┐
-│  Return response +  │  "Meeting scheduled ✓ — API Design Review"
-│  action results     │  Human-readable success/failure feedback
-└─────────────────────┘
+                              ┌───────────┐
+                              │  __start__│
+                              └─────┬─────┘
+                                    │  User message + chat history
+                                    ▼
+                          ┌───────────────────┐
+                          │  query_enhancer   │  GPT-4o rewrites the user message into a
+                          │                   │  standalone search query optimized for
+                          │                   │  semantic retrieval over meeting transcripts
+                          └─────────┬─────────┘
+                                    │
+                                    ▼
+                          ┌───────────────────┐
+                          │  query_classifier │  GPT-4o classifies intent:
+                          │                   │  'greeting' | 'off_topic' | 'task_query'
+                          └───┬───────┬───────┘
+                              │       │
+              ┌───────────────┤       ├──────────────────┐
+              │               │       │                  │
+              ▼               │       ▼                  ▼
+   ┌────────────────┐        │  ┌──────────────┐  ┌──────────────────┐
+   │    retrieve     │        │  │ off_topic    │  │ greeting         │
+   │                 │        │  │ _response    │  │ _response        │
+   │ pgvector cosine │        │  │              │  │                  │
+   │ similarity      │        │  │ "That's      │  │ Warm greeting +  │
+   │ search (top-3)  │        │  │  outside my  │  │ "I can help with │
+   └───────┬─────────┘        │  │  expertise"  │  │  scheduling..."  │
+           │                  │  └──────┬───────┘  └────────┬─────────┘
+           ▼                  │         │                   │
+  ┌──────────────────┐        │         │                   │
+  │ retrieval_grader │        │         │                   │
+  │                  │        │         │                   │
+  │ GPT-4o scores    │        │         │                   │
+  │ each doc for     │        │         │                   │
+  │ relevance        │        │         │                   │
+  └──┬───────────┬───┘        │         │                   │
+     │           │            │         │                   │
+     │ relevant  │ not relevant         │                   │
+     │           ▼            │         │                   │
+     │  ┌──────────────┐      │         │                   │
+     │  │ refine_query │      │         │                   │
+     │  │              │      │         │                   │
+     │  │ GPT-4o       │      │         │                   │
+     │  │ rewrites with│      │         │                   │
+     │  │ synonyms &   │      │         │                   │
+     │  │ broader terms│      │         │                   │
+     │  └──────┬───────┘      │         │                   │
+     │         │              │         │                   │
+     │         └──► retrieve ─┘         │                   │
+     │              (retry once)        │                   │
+     │                                  │                   │
+     ▼                                  │                   │
+┌─────────────────────────────────────┐ │                   │
+│          generate_answer            │◄┘                   │
+│                                     │◄────────────────────┘
+│  Build rich context:                │
+│  • User's tasks + all team tasks    │
+│  • Active blockers                  │
+│  • Meeting history & graded docs    │
+│  • Google Calendar events (7 days)  │
+│  • Teams/Outlook events (7 days)    │
+│  • Team directory (emails, roles)   │
+│                                     │
+│  GPT-4o generates response          │
+│  + optional JSON action blocks      │
+└──────────────┬──────────────────────┘
+               │
+         ┌─────┴──────┐
+         │ Has actions?│
+         └─────┬──────┘
+           yes │         no → return text response
+               ▼
+  ┌─────────────────────────┐
+  │    Execute Actions      │
+  │    (with conflict       │  schedule_meeting  → Google Calendar / Teams
+  │     detection)          │  cancel_meeting    → delete event
+  │                         │  focus_block       → create focus time
+  │                         │  mark_done         → update task status
+  │                         │  create_task       → insert new task
+  │                         │  resolve_blocker   → mark resolved
+  │                         │  reschedule_meeting→ move to new time
+  │                         │  smart_replan      → full day replan
+  └────────────┬────────────┘
+               │
+               ▼
+  ┌─────────────────────────┐
+  │  Email Briefing         │  Auto-sends schedule briefing via Gmail
+  │  (on schedule changes)  │  when meetings/focus blocks are created
+  └────────────┬────────────┘
+               │
+               ▼
+         ┌───────────┐
+         │  __end__  │  Return AI response + human-readable action results
+         └───────────┘  "✓ Meeting scheduled — API Design Review"
 ```
 
 ---
