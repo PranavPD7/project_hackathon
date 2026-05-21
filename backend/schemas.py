@@ -140,6 +140,14 @@ class SemanticSearchRequest(BaseModel):
 class EmergencyOverrideRequest(BaseModel):
     reason: str
     affected_task_ids: Optional[list[str]] = None
+    user: Optional[str] = None
+    calendar_provider: Optional[str] = None  # "google" or "teams"
+    # Optional emergency meeting to schedule immediately
+    meeting_title: Optional[str] = None
+    meeting_date: Optional[str] = None      # "YYYY-MM-DD"
+    meeting_start_hour: Optional[int] = None # e.g. 12
+    meeting_duration: Optional[int] = 60     # minutes
+    meeting_attendees: Optional[list[str]] = None  # email addresses
 
 
 class AgendaRequest(BaseModel):

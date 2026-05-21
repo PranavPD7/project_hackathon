@@ -1,23 +1,23 @@
 Client Sync - Aurora Payment Platform Demo Preparation
 
-Date: May 14, 2026
-Attendees: Tom Wilson (Product Owner), Sarah Chen (Scrum Master), Ravi Mehta (Tech Lead), Client: James Rodriguez (VP Engineering, Meridian Corp)
+Date: May 15, 2026
+Attendees: Tom Wilson (Product Owner), Mahika Datta (Scrum Master), Pranav (Tech Lead), Client: James Rodriguez (VP Engineering, Meridian Corp)
 
 ---
 
 Tom Wilson: James, thanks for joining. We wanted to align on the demo scope for next week.
 
-James Rodriguez: Thanks Tom. So I spoke with our CTO and she's very excited about the payment platform. She'll be joining the demo as well. We moved it to May 22nd — hope that's not an issue.
+James Rodriguez: Thanks Tom. So I spoke with our CTO and she's very excited about the payment platform. She'll be joining the demo as well. We moved it to May 23rd — hope that's not an issue.
 
-Tom Wilson: May 22nd works for us. We'll be ready.
+Tom Wilson: May 23rd works for us. We'll be ready.
 
 James Rodriguez: Great. Here's what we need to see in the demo. First, the end-to-end payment flow — customer places order, payment processes through Stripe, confirmation is sent. Second, the retry mechanism for failed payments — we process about fifty thousand transactions a day, so reliability is critical. Third, the admin dashboard showing transaction volumes and revenue trends.
 
-Ravi Mehta: All three are in scope. The payment flow and retry mechanism are being handled by our full-stack developer Pranav — he's finalizing those this week.
+Pranav: All three are in scope. The payment flow and retry mechanism are being handled by our full-stack developer Sudeep — he's finalizing those this week.
 
 James Rodriguez: One more thing — we absolutely need to see the webhook handling for Stripe events. Charge succeeded, charge failed, refund initiated. Our current vendor drops about two percent of webhooks and it causes reconciliation nightmares.
 
-Ravi Mehta: We've designed our webhook handler with idempotency keys and exactly-once processing guarantees. No dropped events.
+Pranav: We've designed our webhook handler with idempotency keys and exactly-once processing guarantees. No dropped events.
 
 James Rodriguez: Music to my ears. Now, about the notification system — can we see email and SMS notifications triggered by payment events?
 
@@ -25,23 +25,23 @@ Tom Wilson: That's in our roadmap. We can show a basic version in the demo — e
 
 James Rodriguez: Email is fine for the demo. SMS would be a nice-to-have. Oh, and one more request — we'd like to see some basic fraud detection flags. Like if the same card is used five times in ten minutes, flag it.
 
-Tom Wilson: That's... new. Ravi, is that feasible?
+Tom Wilson: That's... new. Pranav, is that feasible?
 
-Ravi Mehta: It's doable but it's additional scope. We'd need a simple rule engine that checks transaction patterns. I think Pranav could build a basic version — a rate limiter per card number that flags suspicious activity.
+Pranav: It's doable but it's additional scope. We'd need a simple rule engine that checks transaction patterns. I think Sudeep could build a basic version — a rate limiter per card number that flags suspicious activity.
 
-Sarah Chen: That's another task for Pranav. Timeline-wise it's very tight.
+Mahika Datta: That's another task for Sudeep. Timeline-wise it's very tight.
 
 James Rodriguez: It doesn't need to be production-ready. Just show us the concept works — flag it in the dashboard with a warning icon or something.
 
-Ravi Mehta: We can do that. We'll add it to Pranav's items.
+Pranav: We can do that. We'll add it to Sudeep's items.
 
 Tom Wilson: James, anything else?
 
 James Rodriguez: One concern — security. We need the payment endpoints to be PCI compliant. Can you show us the encryption at rest and tokenization approach?
 
-Ravi Mehta: Absolutely. We use Stripe's tokenization so we never store raw card numbers. All sensitive data is encrypted with AES-256 at rest. Pranav can walk through the security architecture during the demo.
+Pranav: Absolutely. We use Stripe's tokenization so we never store raw card numbers. All sensitive data is encrypted with AES-256 at rest. Sudeep can walk through the security architecture during the demo.
 
-James Rodriguez: Perfect. I think we're aligned. Demo on May 22nd, 2 PM Eastern. We'll have our CTO, our head of payments, and two senior engineers on the call.
+James Rodriguez: Perfect. I think we're aligned. Demo on May 23rd, 2 PM Eastern. We'll have our CTO, our head of payments, and two senior engineers on the call.
 
 Tom Wilson: We'll be ready. Thank you James.
 
@@ -51,18 +51,18 @@ James Rodriguez: Thanks team. Looking forward to it.
 
 [After client leaves]
 
-Tom Wilson: Okay, so we've got a new requirement — fraud detection flags. That's priority high. And the demo is confirmed for May 22nd.
+Tom Wilson: Okay, so we've got a new requirement — fraud detection flags. That's priority high. And the demo is confirmed for May 23rd.
 
-Sarah Chen: Pranav now has: webhook handler, retry logic fix, dashboard charts, notification dispatcher, health endpoints, CI/CD review, AND fraud detection. That's seven items in four days.
+Mahika Datta: Sudeep now has: webhook handler, retry logic fix, dashboard charts, notification dispatcher, health endpoints, CI/CD review, AND fraud detection. That's seven items in four days.
 
-Ravi Mehta: The fraud detection is the simplest one actually — it's just a counter with a time window. Maybe two hours of work. But yes, it's a lot. We need to make sure his priorities are crystal clear on Monday.
+Pranav: The fraud detection is the simplest one actually — it's just a counter with a time window. Maybe two hours of work. But yes, it's a lot. We need to make sure his priorities are crystal clear on Monday.
 
-Sarah Chen: I'll create a prioritized onboarding doc for him. Day one: bug fix, health endpoints. Day two: webhook handler and fraud detection. Day three: dashboard and notifications. Buffer day on the 22nd morning for any spillover.
+Mahika Datta: I'll create a prioritized onboarding doc for him. Day one: bug fix, health endpoints. Day two: webhook handler and fraud detection. Day three: dashboard and notifications. Buffer day on the 22nd morning for any spillover.
 
-Tom Wilson: If anything is at risk, I need to know by end of day May 20th so I can manage client expectations.
+Tom Wilson: If anything is at risk, I need to know by end of day May 21st so I can manage client expectations.
 
-Sarah Chen: Understood. I'll set up a check-in for the 20th.
+Mahika Datta: Understood. I'll set up a check-in for the 20th.
 
-Ravi Mehta: Also Pranav needs to prep for the security architecture walkthrough. He should review our PCI compliance docs before the demo.
+Pranav: Also Sudeep needs to prep for the security architecture walkthrough. He should review our PCI compliance docs before the demo.
 
 Tom Wilson: Add that to his list. Alright, let's make this happen.

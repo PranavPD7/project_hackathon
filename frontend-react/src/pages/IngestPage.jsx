@@ -172,6 +172,25 @@ export default function IngestPage({ context }) {
         </article>
       )}
 
+      <article className="panel" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 20px" }}>
+        <span style={{ color: "var(--muted)", fontSize: 13 }}>Dev utility — clear all meetings, tasks, blockers, and follow-ups from the database.</span>
+        <button
+          className="ghost-btn"
+          style={{ color: "var(--danger)", borderColor: "var(--danger)", whiteSpace: "nowrap" }}
+          onClick={async () => {
+            if (!window.confirm("Clear ALL data from the database?")) return;
+            try {
+              await api.delete("/meetings/clear");
+              setMessage({ type: "ok", text: "Database cleared successfully." });
+            } catch (e) {
+              setMessage({ type: "error", text: safeError(e, "Clear failed") });
+            }
+          }}
+        >
+          Clear Database
+        </button>
+      </article>
+
       {tab === "teams" && (
         <article className="panel stack">
           <h3>Teams Pull and Ingest</h3>

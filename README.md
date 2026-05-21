@@ -246,6 +246,257 @@ The chat agent uses a multi-node **Agentic RAG** (Retrieval-Augmented Generation
 
 ---
 
+### Multi-Agent Orchestration — 16 LLM Agents
+
+MeetingIQ operates as a **cooperative multi-agent system** — 16 specialized LLM agents (GPT-4o) and 6 code/ML agents work together across four pipelines. No single monolithic prompt; each agent has a narrow role, tight temperature, and structured I/O.
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────────────┐
+│                          MULTI-AGENT ORCHESTRATION MAP                                  │
+│                        16 LLM Agents + 6 Code/ML Agents                                 │
+└─────────────────────────────────────────────────────────────────────────────────────────┘
+
+ ════════════════════════════════════════════════════════════════════════════════════════
+  PIPELINE 1 — MEETING INGESTION  (triggered on transcript upload)
+ ════════════════════════════════════════════════════════════════════════════════════════
+
+  Raw Transcript
+       │
+       ├──────────────────────────────────────────────┐
+       ▼                                              ▼
+  ┌─────────────────┐                        ┌──────────────────────┐
+  │ Agent 1          │                        │ Agent 2               │
+  │ SUMMARIZER       │                        │ STRUCTURED EXTRACTOR  │
+  │ T=0.2            │                        │ T=0.2                 │
+  │                  │                        │                       │
+  │ transcript →     │                        │ transcript →          │
+  │ 250-word summary │                        │ {tasks[], blockers[], │
+  │ decisions, themes│                        │  risk_level, score}   │
+  └────────┬─────────┘                        └───────────┬───────────┘
+           │                                              │
+           │              ┌───────────────────────────────┘
+           │              │
+           ▼              ▼
+  ┌──────────────────────────┐        ┌──────────────────────┐
+  │ Agent 3                   │        │ Agent 5               │
+  │ FOLLOW-UP GENERATOR       │        │ RISK ANALYST          │
+  │ T=0.2                     │        │ T=0.2                 │
+  │                           │        │                       │
+  │ summary + tasks + blockers│        │ transcript + history →│
+  │ → follow-up actions[]     │        │ risks, likelihood,    │
+  │   (sync, escalation,      │        │ impact, mitigations   │
+  │    reminder, email)       │        └───────────────────────┘
+  └───────────────────────────┘
+           │
+           ▼
+  ┌──────────────────────┐        ┌──────────────────────┐
+  │ Agent 4               │        │ [ML] EMBEDDER         │
+  │ AGENDA GENERATOR      │        │ MiniLM-L6-v2 (local) │
+  │ T=0.3                 │        │                       │
+  │                       │        │ transcript chunks →   │
+  │ open tasks + blockers │        │ 384-dim vectors →     │
+  │ → next meeting agenda │        │ pgvector HNSW index   │
+  └───────────────────────┘        └───────────────────────┘
+
+
+ ════════════════════════════════════════════════════════════════════════════════════════
+  PIPELINE 2 — AGENTIC RAG CHAT  ("Dosta" assistant, triggered on user message)
+ ════════════════════════════════════════════════════════════════════════════════════════
+
+  User Message + Chat History (last 10 turns)
+       │
+       ▼
+  ┌─────────────────┐
+  │ Agent 6          │
+  │ QUERY ENHANCER   │         Rewrites user message into optimal
+  │ T=0.0            │◄─────── search query for pgvector retrieval
+  └────────┬─────────┘
+           │
+           ▼
+  ┌─────────────────┐
+  │ Agent 7          │
+  │ QUERY CLASSIFIER │         Routes to one of three paths:
+  │ T=0.0            │         greeting | off_topic | task_query
+  └──┬─────┬────┬────┘
+     │     │    │
+     │     │    └───────────────────────────────┐
+     │     │                                    │
+     │     ▼                                    ▼
+     │  ┌─────────────────┐          ┌─────────────────┐
+     │  │ Agent 10         │          │ Agent 11         │
+     │  │ GREETING HANDLER │          │ OFF-TOPIC HANDLER│
+     │  │ T=0.5            │          │ T=0.3            │
+     │  │ → warm greeting  │          │ → polite redirect│
+     │  └────────┬─────────┘          └────────┬─────────┘
+     │           │                             │
+     │           └──────────┐  ┌───────────────┘
+     │                      ▼  ▼
+     ▼                ┌──────────────┐
+  [ML] pgvector       │ Agent 12      │
+  cosine search ──►   │ MAIN CHATBOT  │◄── Enriched context:
+  (top-3 docs)        │ T=0.2         │    • tasks + blockers
+     │                │               │    • calendar events (7d)
+     ▼                │  Generates:   │    • team directory
+  ┌─────────────────┐ │  • response   │    • meeting history
+  │ Agent 8          │ │  • action JSON│    • graded documents
+  │ RETRIEVAL GRADER │ └──────┬───────┘
+  │ T=0.0            │        │
+  │                  │        ▼
+  │ relevant? ──yes──┤   ┌──────────────────────┐
+  │             │    │   │ [Code] ACTION EXECUTOR│   schedule_meeting
+  │             no   │   │ calendar + DB ops     │   cancel_meeting
+  │             │    │   └──────────┬────────────┘   create_task
+  │             ▼    │              │                 mark_done
+  │ ┌───────────────┐│              ▼                 focus_block
+  │ │ Agent 9       ││   ┌──────────────────────┐    reschedule
+  │ │ QUERY REFINER ││   │ [Code] EMAIL BRIEFING│    resolve_blocker
+  │ │ T=0.1         ││   │ Gmail API            │    smart_replan
+  │ │ → retry search││   │ schedule summary     │
+  │ └───────┬───────┘│   └──────────────────────┘
+  │         └► retry │
+  └──────────────────┘
+
+
+ ════════════════════════════════════════════════════════════════════════════════════════
+  PIPELINE 3 — PLANNING  (triggered from Planner page or smart_replan action)
+ ════════════════════════════════════════════════════════════════════════════════════════
+
+  ┌────────────────────────────────────────────────────────────┐
+  │                    PLANNING AGENTS                         │
+  │                                                            │
+  │  ┌─────────────────┐  ┌─────────────────┐                 │
+  │  │ Agent 13         │  │ Agent 14         │                 │
+  │  │ DAILY PLANNER    │  │ WEEKLY PLANNER   │                 │
+  │  │ T=0.2            │  │ T=0.2            │                 │
+  │  │                  │  │                  │                 │
+  │  │ tasks + hours →  │  │ tasks + hours →  │                 │
+  │  │ time-blocked     │  │ Mon-Fri plan     │                 │
+  │  │ daily schedule   │  │ with priorities  │                 │
+  │  └──────────────────┘  └──────────────────┘                 │
+  │                                                            │
+  │  ┌─────────────────────────────────────────────────┐       │
+  │  │ Agent 15                                         │       │
+  │  │ SMART REPLANNER (dependency-aware)               │       │
+  │  │ T=0.2                                            │       │
+  │  │                                                  │       │
+  │  │ schedule change + tasks + deps + calendar →      │       │
+  │  │ impact analysis + risk warnings + new plan       │       │
+  │  │                                                  │       │
+  │  │ ◄── triggered by Agent 12 (chat) when user says  │       │
+  │  │     "replan my day" or after meeting changes      │       │
+  │  └─────────────────────────────────────────────────┘       │
+  └────────────────────────────────────────────────────────────┘
+
+
+ ════════════════════════════════════════════════════════════════════════════════════════
+  PIPELINE 4 — EMERGENCY OVERRIDE  (triggered from Scheduler page)
+ ════════════════════════════════════════════════════════════════════════════════════════
+
+  Emergency Request (reason + task IDs + meeting details)
+       │
+       ▼
+  ┌──────────────────────────┐
+  │ [Code] PRIORITY SCORER   │     Sets emergency task score → 0.99
+  │ Weighted formula engine  │     Bumps to top of all priorities
+  └────────────┬─────────────┘
+               │
+               ▼
+  ┌──────────────────────────┐
+  │ [Code] CALENDAR FETCH    │     Pulls Google/Teams events
+  │ Real calendar events     │     for conflict detection
+  └────────────┬─────────────┘
+               │
+               ▼
+  ┌──────────────────────────┐
+  │ Agent 16                  │
+  │ EMERGENCY RESTRUCTURER   │     AI restructures entire schedule:
+  │ T=0.2                    │     • cancels non-critical meetings
+  │                          │     • reschedules conflicting events
+  │ emergency tasks +        │     • creates focus blocks
+  │ calendar events +        │     • flags deadline risks
+  │ current tasks →          │
+  │ {actions[], risks[]}     │
+  └────────────┬─────────────┘
+               │
+               ├────────────────────────┐
+               ▼                        ▼
+  ┌──────────────────────┐   ┌──────────────────────┐
+  │ [Code] CALENDAR OPS  │   │ [Code] EMAIL BRIEFING│
+  │ Execute cancel/       │   │ Gmail emergency      │
+  │ reschedule/focus on  │   │ schedule change      │
+  │ real Google/Teams    │   │ notification         │
+  └──────────────────────┘   └──────────────────────┘
+
+
+ ════════════════════════════════════════════════════════════════════════════════════════
+  CROSS-PIPELINE AGENT INTERACTIONS
+ ════════════════════════════════════════════════════════════════════════════════════════
+
+  Agent 12 (Main Chatbot)
+       │
+       ├──► invokes Agent 15 (Smart Replanner) via "smart_replan" action
+       │
+       ├──► uses output of Agents 1-5 (stored summaries, tasks, risks)
+       │    for RAG context retrieval
+       │
+       ├──► triggers [Code] Action Executor → real calendar ops
+       │
+       └──► triggers [Code] Email Briefing after schedule changes
+
+  Agent 16 (Emergency Restructurer)
+       │
+       └──► outputs feed into same [Code] Calendar Ops + Email Briefing
+            used by Agent 12, ensuring consistent execution
+
+  [ML] Embedder
+       │
+       └──► vectors created by Agents 1-2 are searched by Agent 8
+            (Retrieval Grader) during RAG pipeline
+
+
+ ════════════════════════════════════════════════════════════════════════════════════════
+  COMPLETE AGENT INVENTORY
+ ════════════════════════════════════════════════════════════════════════════════════════
+
+  LLM Agents (GPT-4o via Azure OpenAI):
+  ┌────┬────────────────────────┬──────────────────┬───────┬─────────────────────────────┐
+  │ #  │ Agent                  │ File             │ Temp  │ I/O                         │
+  ├────┼────────────────────────┼──────────────────┼───────┼─────────────────────────────┤
+  │  1 │ Summarizer             │ ai_processor.py  │ 0.2   │ transcript → summary        │
+  │  2 │ Structured Extractor   │ ai_processor.py  │ 0.2   │ transcript → tasks/blockers │
+  │  3 │ Follow-up Generator    │ ai_processor.py  │ 0.2   │ summary → action items      │
+  │  4 │ Agenda Generator       │ ai_processor.py  │ 0.3   │ tasks → next meeting agenda │
+  │  5 │ Risk Analyst           │ ai_processor.py  │ 0.2   │ transcript → risk report    │
+  │  6 │ Query Enhancer         │ chat.py          │ 0.0   │ message → search query      │
+  │  7 │ Query Classifier       │ chat.py          │ 0.0   │ message → intent label      │
+  │  8 │ Retrieval Grader       │ chat.py          │ 0.0   │ docs → relevance scores     │
+  │  9 │ Query Refiner          │ chat.py          │ 0.1   │ failed query → retry query  │
+  │ 10 │ Greeting Handler       │ chat.py          │ 0.5   │ greeting → warm response    │
+  │ 11 │ Off-Topic Handler      │ chat.py          │ 0.3   │ off-topic → redirect        │
+  │ 12 │ Main Chatbot (RAG)     │ chat.py          │ 0.2   │ context → reply + actions   │
+  │ 13 │ Daily Planner          │ planner.py       │ 0.2   │ tasks → daily time-blocks   │
+  │ 14 │ Weekly Planner         │ planner.py       │ 0.2   │ tasks → Mon-Fri plan        │
+  │ 15 │ Smart Replanner        │ planner.py       │ 0.2   │ change → restructured plan  │
+  │ 16 │ Emergency Restructurer │ scheduler.py     │ 0.2   │ emergency → cancel/replan   │
+  └────┴────────────────────────┴──────────────────┴───────┴─────────────────────────────┘
+
+  Code/ML Agents (no LLM calls):
+  ┌────┬────────────────────────┬──────────────────────────────────────────────────────────┐
+  │ #  │ Agent                  │ What it does                                             │
+  ├────┼────────────────────────┼──────────────────────────────────────────────────────────┤
+  │ 17 │ Embedder (MiniLM)      │ Local 384-dim vectors, no API call                       │
+  │ 18 │ Priority Scorer        │ 4-factor weighted formula (code only)                    │
+  │ 19 │ Deadline Risk Detector │ Threshold scanner for at-risk tasks                      │
+  │ 20 │ Recurring Blocker Det. │ pgvector cosine similarity across meetings               │
+  │ 21 │ Action Executor        │ Runs calendar/task/blocker operations                    │
+  │ 22 │ Email Briefing         │ Gmail API sender for schedule notifications              │
+  └────┴────────────────────────┴──────────────────────────────────────────────────────────┘
+
+  Total: 16 LLM agents + 6 code/ML agents = 22 cooperative agents
+```
+
+---
+
 ## Table of Contents
 
 - [Features](#features)

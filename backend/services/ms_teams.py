@@ -17,6 +17,25 @@ import requests
 _TOKEN_PATH = Path(__file__).parent.parent.parent / ".ms_token.json"
 
 _GRAPH_BASE = "https://graph.microsoft.com/v1.0"
+
+# MS Graph timezone → UTC offset map (common ones)
+_TZ_OFFSETS = {
+    "Asia/Kolkata": "+05:30", "India Standard Time": "+05:30",
+    "UTC": "+00:00", "Pacific Standard Time": "-08:00",
+    "Eastern Standard Time": "-05:00",
+}
+
+def _fix_ms_datetime(dt_obj: dict) -> str:
+    """Append timezone offset to MS Graph dateTime so JS parses correctly."""
+    raw = dt_obj.get("dateTime", "")
+    tz = dt_obj.get("timeZone", "")
+    # Strip trailing fractional zeros
+    if "." in raw:
+        raw = raw.rstrip("0").rstrip(".")
+    offset = _TZ_OFFSETS.get(tz, "+05:30")  # default IST
+    if "+" not in raw and "-" not in raw[10:]:
+        raw += offset
+    return raw
 _SCOPES = "openid profile email offline_access User.Read Calendars.Read Calendars.ReadWrite OnlineMeetings.ReadWrite"
 
 # Read env
@@ -232,8 +251,8 @@ def create_event(
     return {
         "event_id": event["id"],
         "summary": event.get("subject"),
-        "start": event["start"].get("dateTime"),
-        "end": event["end"].get("dateTime"),
+        "start": _fix_ms_datetime(event["start"]),
+        "end": _fix_ms_datetime(event["end"]),
         "html_link": event.get("webLink", ""),
         "meet_link": teams_link,
     }
@@ -316,7 +335,7 @@ def list_events(
             "endDateTime": time_max.isoformat() + "Z",
             "$top": max_results,
             "$orderby": "start/dateTime",
-            "$select": "id,subject,start,end,organizer,attendees,isOnlineMeeting,onlineMeeting,webLink",
+            "$select": "id,subject,start,end,organizer,attendees,isOrganizer,isOnlineMeeting,onlineMeeting,webLink,responseStatus",
         },
         proxies=_PROXY,
         verify=False,
@@ -330,9 +349,11 @@ def list_events(
         {
             "event_id": e["id"],
             "summary": e.get("subject", "(No title)"),
-            "start": e["start"].get("dateTime", ""),
-            "end": e["end"].get("dateTime", ""),
+            "start": _fix_ms_datetime(e["start"]),
+            "end": _fix_ms_datetime(e["end"]),
             "meet_link": (e.get("onlineMeeting") or {}).get("joinUrl", ""),
+            "is_organizer": e.get("isOrganizer", False),
+            "response_status": (e.get("responseStatus") or {}).get("response", "none"),
         }
         for e in events
     ]

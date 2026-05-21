@@ -18,6 +18,21 @@ _ai = AIProcessor()
 _memory = MemoryService()
 
 
+@router.delete("/clear", status_code=200)
+def clear_all_data(db: Session = Depends(get_db)):
+    """Dev/demo utility — wipe all meetings, tasks, blockers, followups, embeddings."""
+    from backend.database import engine
+    from sqlalchemy import text
+    tables = ["transcript_embeddings", "followups", "blockers", "tasks", "schedules", "meetings"]
+    for t in tables:
+        try:
+            db.execute(text(f"DELETE FROM {t}"))
+        except Exception:
+            db.rollback()
+    db.commit()
+    return {"status": "ok", "message": "All data cleared"}
+
+
 def _parse_deadline(raw: str | None) -> datetime | None:
     """Best-effort parse of deadline strings like 'Friday', '2024-06-01'."""
     if not raw:
@@ -67,18 +82,37 @@ def _ingest_impl(payload: MeetingIngest, db: Session):
     db.add(meeting)
     db.flush()   # get meeting.id before committing
 
-    # ── Step 3: Save tasks ──────────────────────────────────────────────
+    # ── Step 3: Save tasks (with deduplication) ──────────────────────────
     for t in extracted.get("tasks", []):
-        task = Task(
-            meeting_id=meeting.id,
-            title=t.get("task", "Untitled task"),
-            owner=t.get("owner"),
-            deadline_raw=t.get("deadline"),
-            deadline=_parse_deadline(t.get("deadline")),
-            priority=t.get("priority", "Medium"),
-            dependency=t.get("dependency"),
-        )
-        db.add(task)
+        title = t.get("task", "Untitled task")
+        owner = t.get("owner")
+        # Check for existing task with similar title + same owner
+        existing = db.query(Task).filter(
+            Task.owner == owner,
+            Task.title.ilike(f"%{title[:40]}%")
+        ).first() if owner and len(title) > 10 else None
+
+        if existing:
+            # Update deadline/priority if the new mention has better info
+            new_deadline = _parse_deadline(t.get("deadline"))
+            if new_deadline and not existing.deadline:
+                existing.deadline = new_deadline
+                existing.deadline_raw = t.get("deadline")
+            if t.get("priority") == "Critical" and existing.priority != "Critical":
+                existing.priority = "Critical"
+            if t.get("dependency") and not existing.dependency:
+                existing.dependency = t.get("dependency")
+        else:
+            task = Task(
+                meeting_id=meeting.id,
+                title=title,
+                owner=owner,
+                deadline_raw=t.get("deadline"),
+                deadline=_parse_deadline(t.get("deadline")),
+                priority=t.get("priority", "Medium"),
+                dependency=t.get("dependency"),
+            )
+            db.add(task)
 
     # ── Step 4: Save blockers ───────────────────────────────────────────
     for b in extracted.get("blockers", []):

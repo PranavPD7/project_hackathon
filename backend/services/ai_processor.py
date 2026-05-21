@@ -110,7 +110,7 @@ Analyze the meeting transcript and return ONLY valid JSON in this exact schema:
     {
       "task": "string — action item title",
       "owner": "string — person responsible",
-      "deadline": "string — e.g. Friday, 2024-06-01, or null",
+      "deadline": "string — ONLY if an explicit date or day is stated in the transcript (e.g. 'May 22nd', 'Friday', '2024-06-01'). If no specific deadline is mentioned for this task, use null. Do NOT infer or guess deadlines.",
       "priority": "Low | Medium | High | Critical",
       "dependency": "string — what this blocks on, or null"
     }

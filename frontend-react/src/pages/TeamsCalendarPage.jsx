@@ -98,7 +98,7 @@ export default function TeamsCalendarPage({ context }) {
 
   const respondEvent = async (eventId, action) => {
     try {
-      await api.post("/teams/events/respond", { event_id: eventId, response: action });
+      await api.post("/teams/events/respond", { event_id: eventId, action: action });
       setMessage({ type: "ok", text: `Event ${action}ed.` });
       loadEvents();
     } catch (e) {
@@ -145,9 +145,6 @@ export default function TeamsCalendarPage({ context }) {
           <button className="outline-btn" onClick={() => setShowCreate(!showCreate)}>
             <Plus size={16} /> Create Event
           </button>
-          <button className="outline-btn" onClick={() => setShowFocus(!showFocus)}>
-            <Target size={16} /> Focus Block
-          </button>
         </div>
       </article>
 
@@ -178,21 +175,6 @@ export default function TeamsCalendarPage({ context }) {
             </label>
           </div>
           <button className="solid-btn" onClick={createEvent}>Create Event</button>
-        </article>
-      )}
-
-      {showFocus && (
-        <article className="panel stack">
-          <h3>Create Focus Block</h3>
-          <div className="row">
-            <input placeholder="What to focus on" value={focusBlock.task_title}
-              onChange={e => setFocusBlock(p => ({ ...p, task_title: e.target.value }))} />
-            <input type="datetime-local" value={focusBlock.start_time}
-              onChange={e => setFocusBlock(p => ({ ...p, start_time: e.target.value }))} />
-            <input type="number" min={30} max={480} value={focusBlock.duration_minutes}
-              onChange={e => setFocusBlock(p => ({ ...p, duration_minutes: Number(e.target.value) }))} />
-          </div>
-          <button className="solid-btn" onClick={createFocusBlock}>Create Focus Block</button>
         </article>
       )}
 
@@ -228,11 +210,22 @@ export default function TeamsCalendarPage({ context }) {
                     <span className="invite-tag">Teams</span>
                   </div>
                   <div className="row" style={{ gap: "0.5rem", marginTop: "0.75rem" }}>
-                    <button className="solid-btn" onClick={() => respondEvent(ev.event_id, "accept")}>Accept</button>
-                    <button className="outline-btn" onClick={() => respondEvent(ev.event_id, "tentative")}>Tentative</button>
-                    <button className="outline-btn" onClick={() => respondEvent(ev.event_id, "decline")}>Decline</button>
-                    <button className="outline-btn" style={{ borderColor: "rgba(255,91,102,0.3)", color: "#ff9ca5" }}
-                      onClick={() => deleteEvent(ev.event_id)}>Delete</button>
+                    {ev.is_organizer ? (
+                      <button className="outline-btn" style={{ borderColor: "rgba(255,91,102,0.3)", color: "#ff9ca5" }}
+                        onClick={() => deleteEvent(ev.event_id)}>Delete</button>
+                    ) : ev.response_status === "accepted" ? (
+                      <span className="invite-tag" style={{ background: "rgba(71,207,143,0.15)", color: "var(--mint)" }}>Accepted</span>
+                    ) : ev.response_status === "declined" ? (
+                      <span className="invite-tag" style={{ background: "rgba(255,91,102,0.15)", color: "var(--danger)" }}>Declined</span>
+                    ) : ev.response_status === "tentativelyAccepted" ? (
+                      <span className="invite-tag" style={{ background: "rgba(221,181,60,0.15)", color: "var(--gold)" }}>Tentative</span>
+                    ) : (
+                      <>
+                        <button className="solid-btn" onClick={() => respondEvent(ev.event_id, "accept")}>Accept</button>
+                        <button className="outline-btn" onClick={() => respondEvent(ev.event_id, "tentative")}>Tentative</button>
+                        <button className="outline-btn" onClick={() => respondEvent(ev.event_id, "decline")}>Decline</button>
+                      </>
+                    )}
                   </div>
                 </div>
               </article>

@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
 import { MessageSquare, X, Send, Trash2 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
 import { api, safeError } from "../lib/api";
 
 export default function FloatingChat({ user }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([
-    { role: "assistant", content: `Hey ${user.username}! I'm your AI assistant. Ask me to plan your day, schedule meetings, manage tasks, or anything else.` },
+    { role: "assistant", content: `Hey ${user.username}! I'm **Dosta**, your AI workflow assistant. Ask me to plan your day, schedule meetings, manage tasks, or anything else.` },
   ]);
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
@@ -22,7 +23,7 @@ export default function FloatingChat({ user }) {
     setLoading(true);
     scroll();
     try {
-      const res = await api.post("/chat", { message: prompt, user: user.username, history: history.slice(-20) });
+      const res = await api.post("/chat", { message: prompt, user: user.username, email: user.email || "", history: history.slice(-20) });
       const reply = res.data?.reply || "No response.";
       const actions = res.data?.actions_taken || [];
       const pipeline = res.data?.pipeline || null;
@@ -42,7 +43,7 @@ export default function FloatingChat({ user }) {
   return (
     <>
       {/* Floating toggle button */}
-      <button className="fab-chat" onClick={() => setOpen(o => !o)} title="AI Assistant">
+      <button className="fab-chat" onClick={() => setOpen(o => !o)} title="Dosta AI">
         {open ? <X size={22} /> : <MessageSquare size={22} />}
       </button>
 
@@ -51,8 +52,8 @@ export default function FloatingChat({ user }) {
         <aside className="chat-drawer">
           <header className="chat-drawer-header">
             <div>
-              <strong>MeetingIQ Assistant</strong>
-              <span>{user.mode} mode</span>
+              <strong>Dosta</strong>
+              <span>AI Workflow Assistant · {user.mode} mode</span>
             </div>
             <div style={{ display: "flex", gap: 6 }}>
               <button className="ghost-btn chat-header-btn" onClick={clear} title="Clear"><Trash2 size={14} /></button>
@@ -63,23 +64,55 @@ export default function FloatingChat({ user }) {
           <div className="chat-drawer-body">
             {messages.map((m, i) => (
               <div key={i} className={`chat-bubble chat-bubble-${m.role}`}>
-                <p className="chat-bubble-sender">{m.role === "assistant" ? "MeetingIQ" : user.username}</p>
-                <p className="chat-bubble-text">{m.content}</p>
+                <p className="chat-bubble-sender">{m.role === "assistant" ? "Dosta" : user.username}</p>
+                <div className="chat-bubble-text chat-md">
+                  <ReactMarkdown
+                    components={{
+                      a: ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>,
+                    }}
+                  >{m.content}</ReactMarkdown>
+                </div>
                 {Array.isArray(m.actions) && m.actions.length > 0 && (
                   <div className="chat-actions">
-                    {m.actions.map((a, j) => (
-                      <div key={j} className={`msg-${a.success ? "ok" : "error"}`} style={{ padding: "4px 8px", fontSize: 11, marginBottom: 2, borderRadius: 8 }}>
-                        {a.success ? "✓" : "✗"} {a.action}{a.title ? ` — ${a.title}` : ""}{a.task ? ` — ${a.task}` : ""}{a.error ? ` — ${a.error}` : ""}{a.provider ? ` (${a.provider})` : ""}
-                        {a.meet_link && <a href={a.meet_link} target="_blank" rel="noreferrer" style={{ marginLeft: 4, color: "var(--gold-strong)", fontSize: 11 }}>Join</a>}
-                      </div>
-                    ))}
+                    {m.actions
+                      .filter(a => {
+                        if (!a.success && a.error) {
+                          const e = a.error.toLowerCase();
+                          if (e.includes("erroritemnotfound") || e.includes("time conflict") || e.includes("duplicate") || e.includes("already exists")) return false;
+                        }
+                        return true;
+                      })
+                      .map((a, j) => {
+                        const labels = {
+                          schedule_meeting: "Meeting scheduled",
+                          cancel_meeting: "Meeting cancelled",
+                          focus_block: "Focus block created",
+                          mark_done: "Task marked done",
+                          update_task: "Task updated",
+                          create_task: "Task created",
+                          resolve_blocker: "Blocker resolved",
+                          smart_replan: "Schedule replanned",
+                          reschedule_meeting: "Meeting rescheduled",
+                          add_contact: "Contact saved",
+                        };
+                        const label = a.success
+                          ? (labels[a.action] || a.action)
+                          : `Failed: ${a.error || a.action}`;
+                        const detail = a.title || a.task || "";
+                        return (
+                          <div key={j} className={`msg-${a.success ? "ok" : "error"}`} style={{ padding: "5px 10px", fontSize: 12, marginBottom: 3, borderRadius: 8 }}>
+                            {a.success ? "✓" : "✗"} {label}{detail ? ` — ${detail}` : ""}{a.provider ? ` (${a.provider})` : ""}
+                            {a.meet_link && <a href={a.meet_link} target="_blank" rel="noreferrer" style={{ marginLeft: 6, color: "var(--gold-strong)", fontSize: 12 }}>Join</a>}
+                          </div>
+                        );
+                      })}
                   </div>
                 )}
               </div>
             ))}
             {loading && (
               <div className="chat-bubble chat-bubble-assistant">
-                <p className="chat-bubble-sender">MeetingIQ</p>
+                <p className="chat-bubble-sender">Dosta</p>
                 <p className="chat-bubble-text" style={{ color: "var(--muted)" }}>Thinking...</p>
               </div>
             )}
@@ -88,7 +121,7 @@ export default function FloatingChat({ user }) {
 
           <div className="chat-drawer-input">
             <input
-              placeholder="Ask anything..."
+              placeholder="Ask Dosta anything..."
               value={prompt}
               onChange={e => setPrompt(e.target.value)}
               onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}

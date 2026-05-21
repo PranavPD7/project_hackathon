@@ -41,6 +41,7 @@ export default function Layout({ user, onLogout, children }) {
           {!collapsed && (
             <div className="sidebar-profile-info">
               <strong>{user.username}</strong>
+              <span style={{ fontSize: 10, opacity: 0.6 }}>{user.email}</span>
               <span>{user.mode} · MeetingIQ</span>
             </div>
           )}

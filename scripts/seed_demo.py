@@ -24,16 +24,16 @@ from backend.models.embedding import TranscriptEmbedding
 Base.metadata.create_all(bind=engine)
 
 DEMO_TRANSCRIPT = """
-Pranav: We need to fix the deployment issue by Friday. The production instability
+Sudeep: We need to fix the deployment issue by Friday. The production instability
 is continuing because of the staging mismatch.
 
 John: I agree, this is blocking the release pipeline. I'll look into the config diff.
 
 Manager: This is critical. Can we get an ETA? We're losing user sessions hourly.
 
-Pranav: I'll have a patch ready by Thursday EOD. John can validate on staging Friday morning.
+Sudeep: I'll have a patch ready by Thursday EOD. John can validate on staging Friday morning.
 
-Sarah: There's also a database migration pending from last sprint. It's been blocked
+Mahika: There's also a database migration pending from last sprint. It's been blocked
 by the infra team not updating the credentials.
 
 Manager: That's been mentioned before. Why is this still open? Let's escalate.
@@ -41,7 +41,7 @@ Manager: That's been mentioned before. Why is this still open? Let's escalate.
 John: I'll follow up with infra today. The migration needs to go in before Friday
 or it'll block the next sprint entirely.
 
-Pranav: Agreed. Also the monitoring alerts on the payment service are still noisy.
+Sudeep: Agreed. Also the monitoring alerts on the payment service are still noisy.
 We should reduce the threshold or it'll page everyone over the weekend.
 
 Manager: Let's schedule a quick 30-min sync Thursday to review all of this.
@@ -70,7 +70,7 @@ def seed():
 
         tasks = [
             Task(meeting_id=meeting.id, title="Fix deployment pipeline config mismatch",
-                 owner="Pranav", deadline=datetime.utcnow() + timedelta(days=2),
+                 owner="Sudeep", deadline=datetime.utcnow() + timedelta(days=2),
                  deadline_raw="Friday", priority="Critical", priority_score=0.95, status="In Progress"),
             Task(meeting_id=meeting.id, title="Validate staging environment post-patch",
                  owner="John", deadline=datetime.utcnow() + timedelta(days=3),
@@ -84,7 +84,7 @@ def seed():
                  deadline_raw="Before Friday", priority="High", priority_score=0.75, status="Blocked",
                  dependency="Infra team credentials"),
             Task(meeting_id=meeting.id, title="Reduce payment service monitoring alert threshold",
-                 owner="Pranav", deadline=datetime.utcnow() + timedelta(days=3),
+                 owner="Sudeep", deadline=datetime.utcnow() + timedelta(days=3),
                  deadline_raw="Before weekend", priority="Medium", priority_score=0.52, status="Pending"),
             Task(meeting_id=meeting.id, title="Schedule Thursday 30-min review sync",
                  owner="Manager", deadline=datetime.utcnow() + timedelta(days=1),

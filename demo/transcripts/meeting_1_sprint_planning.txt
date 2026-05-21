@@ -1,54 +1,54 @@
 Sprint Planning - Project Aurora - Week 14
 
-Date: May 5, 2026
-Attendees: Sarah Chen (Scrum Master), Ravi Mehta (Tech Lead), Lisa Park (Backend Dev), Pranav Dambal (Full-Stack Dev - ON LEAVE), Anil Kumar (DevOps), Tom Wilson (Product Owner)
+Date: May 6, 2026
+Attendees: Mahika Datta (Scrum Master), Pranav (Tech Lead), Lisa Park (Backend Dev), Sudeep (Full-Stack Dev - ON LEAVE), Anil Kumar (DevOps), Tom Wilson (Product Owner)
 
 ---
 
-Sarah Chen: Alright everyone, let's kick off sprint 14 planning. Quick note — Pranav is on leave until May 19th, but we still need to plan his items so he can pick them up when he returns. Tom, what's the priority from the product side?
+Mahika Datta: Alright everyone, let's kick off sprint 14 planning. Quick note — Sudeep is on leave until May 20th, but we still need to plan his items so he can pick them up when he returns. Tom, what's the priority from the product side?
 
-Tom Wilson: The biggest thing is the payment gateway integration. We promised the client a demo by May 23rd. That's non-negotiable. The Stripe webhook handler and the order confirmation flow both need to be done.
+Tom Wilson: The biggest thing is the payment gateway integration. We promised the client a demo by May 24th. That's non-negotiable. The Stripe webhook handler and the order confirmation flow both need to be done.
 
-Ravi Mehta: The webhook handler is Pranav's area — he built the original payment module. I think we should still assign it to him since he's back on the 19th. That gives him four days. Is that realistic?
+Pranav: The webhook handler is Sudeep's area — he built the original payment module. I think we should still assign it to him since he's back on the 20th. That gives him four days. Is that realistic?
 
-Sarah Chen: It's tight but doable if we prep everything else. Pranav would need to implement the Stripe webhook endpoint, write the retry logic for failed payments, and update the order status pipeline. Lisa, can you set up the Stripe test environment so it's ready for him?
+Mahika Datta: It's tight but doable if we prep everything else. Sudeep would need to implement the Stripe webhook endpoint, write the retry logic for failed payments, and update the order status pipeline. Lisa, can you set up the Stripe test environment so it's ready for him?
 
-Lisa Park: Yeah, I'll configure the Stripe sandbox and create test API keys. I'll document the setup so Pranav can hit the ground running. I should have that ready by Wednesday.
+Lisa Park: Yeah, I'll configure the Stripe sandbox and create test API keys. I'll document the setup so Sudeep can hit the ground running. I should have that ready by Wednesday.
 
 Tom Wilson: There's also the invoice PDF generation. That's medium priority — client wants it but it's not a blocker for the demo.
 
-Ravi Mehta: Let's assign that to Pranav too. He can do it after the webhook handler. Deadline would be May 22nd for the PDF generation.
+Pranav: Let's assign that to Sudeep too. He can do it after the webhook handler. Deadline would be May 23rd for the PDF generation.
 
-Sarah Chen: Got it. What about the dashboard analytics? That was carried over from last sprint.
+Mahika Datta: Got it. What about the dashboard analytics? That was carried over from last sprint.
 
-Ravi Mehta: I'll handle the backend aggregation queries. But the frontend charts — those were Pranav's too. The React chart components for revenue trends and transaction volume.
+Pranav: I'll handle the backend aggregation queries. But the frontend charts — those were Sudeep's too. The React chart components for revenue trends and transaction volume.
 
-Tom Wilson: Those are needed for the client demo on May 23rd as well. High priority.
+Tom Wilson: Those are needed for the client demo on May 24th as well. High priority.
 
-Sarah Chen: Okay so Pranav's plate when he returns: Stripe webhook handler — critical priority, deadline May 21st. Invoice PDF generation — medium priority, deadline May 22nd. Dashboard chart components — high priority, deadline May 23rd. That's aggressive but manageable if nothing else lands on him.
+Mahika Datta: Okay so Sudeep's plate when he returns: Stripe webhook handler — critical priority, deadline May 22nd. Invoice PDF generation — medium priority, deadline May 23rd. Dashboard chart components — high priority, deadline May 24th. That's aggressive but manageable if nothing else lands on him.
 
-Anil Kumar: One thing — I need Pranav to review the CI/CD pipeline changes I'm making. I'm switching us from Jenkins to GitHub Actions this sprint. His microservices have custom build steps that I need him to verify.
+Anil Kumar: One thing — I need Sudeep to review the CI/CD pipeline changes I'm making. I'm switching us from Jenkins to GitHub Actions this sprint. His microservices have custom build steps that I need him to verify.
 
-Sarah Chen: Can that wait until May 20th? 
+Mahika Datta: Can that wait until May 21st? 
 
-Anil Kumar: Yeah, it's not blocking anything immediately, but I need his sign-off before I can merge the pipeline PR. Let's say May 20th deadline for the review.
+Anil Kumar: Yeah, it's not blocking anything immediately, but I need his sign-off before I can merge the pipeline PR. Let's say May 21st deadline for the review.
 
 Tom Wilson: Also, the client flagged a bug in the existing payment retry logic. Sometimes duplicate charges are going through. That needs to be investigated.
 
-Ravi Mehta: That's definitely Pranav's domain. Let's flag it as a blocker — if the retry logic has a race condition, it could affect the new webhook handler too.
+Pranav: That's definitely Sudeep's domain. Let's flag it as a blocker — if the retry logic has a race condition, it could affect the new webhook handler too.
 
-Sarah Chen: Agreed. I'll log that as a critical blocker. Pranav needs to investigate the duplicate charge issue before building on top of it.
+Mahika Datta: Agreed. I'll log that as a critical blocker. Sudeep needs to investigate the duplicate charge issue before building on top of it.
 
 Lisa Park: Should I try to look into it before he's back?
 
-Ravi Mehta: You can do an initial investigation, but the fix should be Pranav's since he wrote that module. Lisa, just document what you find.
+Pranav: You can do an initial investigation, but the fix should be Sudeep's since he wrote that module. Lisa, just document what you find.
 
-Sarah Chen: Perfect. Let's also talk about the API rate limiting middleware. That was on our tech debt list.
+Mahika Datta: Perfect. Let's also talk about the API rate limiting middleware. That was on our tech debt list.
 
-Ravi Mehta: Low priority. If Pranav has bandwidth after the client demo, he can pick it up. No hard deadline.
+Pranav: Low priority. If Sudeep has bandwidth after the client demo, he can pick it up. No hard deadline.
 
-Sarah Chen: Alright, I think we're good. To summarize Pranav's items: three tasks for the client demo, one CI/CD review, and a critical bug investigation. I'll send him a summary email but obviously our tool should surface all this when he logs in on Monday.
+Mahika Datta: Alright, I think we're good. To summarize Sudeep's items: three tasks for the client demo, one CI/CD review, and a critical bug investigation. I'll send him a summary email but obviously our tool should surface all this when he logs in on Monday.
 
 Tom Wilson: Make sure the payment gateway stuff is front and center. If we miss that demo deadline, we lose the contract expansion.
 
-Sarah Chen: Understood. Meeting adjourned.
+Mahika Datta: Understood. Meeting adjourned.

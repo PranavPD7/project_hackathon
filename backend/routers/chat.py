@@ -838,9 +838,10 @@ def _execute_actions(reply: str, db: Session, default_user: str) -> list[dict]:
 
 
 def _maybe_send_briefing(actions_taken: list[dict], db: Session, user: str):
-    """Send email briefing if any calendar events were created or a replan occurred."""
-    schedule_created = any(
-        a.get("success") and a.get("action") in ("focus_block", "schedule_meeting")
+    """Send email briefing whenever the user's schedule changes."""
+    _SCHEDULE_ACTIONS = {"focus_block", "schedule_meeting", "cancel_meeting", "reschedule_meeting"}
+    schedule_changed = any(
+        a.get("success") and a.get("action") in _SCHEDULE_ACTIONS
         for a in actions_taken
     )
     is_replan = any(
@@ -848,7 +849,7 @@ def _maybe_send_briefing(actions_taken: list[dict], db: Session, user: str):
         for a in actions_taken
     )
 
-    if not schedule_created and not is_replan:
+    if not schedule_changed and not is_replan:
         return
 
     try:

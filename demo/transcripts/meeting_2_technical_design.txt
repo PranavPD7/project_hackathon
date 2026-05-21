@@ -1,54 +1,54 @@
 Technical Design Review - Microservices Migration Phase 2
 
-Date: May 8, 2026
-Attendees: Ravi Mehta (Tech Lead), Lisa Park (Backend Dev), Pranav Dambal (Full-Stack Dev - ON LEAVE), Anil Kumar (DevOps), Sarah Chen (Scrum Master)
+Date: May 9, 2026
+Attendees: Pranav (Tech Lead), Lisa Park (Backend Dev), Sudeep (Full-Stack Dev - ON LEAVE), Anil Kumar (DevOps), Mahika Datta (Scrum Master)
 
 ---
 
-Ravi Mehta: Let's go through the Phase 2 migration design. As you all know, we're splitting the monolith's order service into three microservices: order-management, payment-processing, and notification-service. Pranav designed the original architecture doc, but since he's on leave, I'll present what we discussed before he left and we need to make some decisions.
+Pranav: Let's go through the Phase 2 migration design. As you all know, we're splitting the monolith's order service into three microservices: order-management, payment-processing, and notification-service. Sudeep designed the original architecture doc, but since he's on leave, I'll present what we discussed before he left and we need to make some decisions.
 
 Anil Kumar: Before we start — the Kubernetes cluster is ready. I've provisioned three namespaces: aurora-orders, aurora-payments, aurora-notifications. Helm charts are templated.
 
-Ravi Mehta: Great. So here's the issue. The original design had synchronous REST calls between order-management and payment-processing. After load testing last week, I think we need to switch to an event-driven approach using RabbitMQ. Thoughts?
+Pranav: Great. So here's the issue. The original design had synchronous REST calls between order-management and payment-processing. After load testing last week, I think we need to switch to an event-driven approach using RabbitMQ. Thoughts?
 
-Lisa Park: I agree. The sync calls were timing out under load. But that's a significant architecture change from what Pranav designed. Should we wait for him?
+Lisa Park: I agree. The sync calls were timing out under load. But that's a significant architecture change from what Sudeep designed. Should we wait for him?
 
-Ravi Mehta: We can't — the infrastructure needs to be ready before the client demo. I'm making the decision to go event-driven. Pranav will need to refactor his payment service code to consume from a RabbitMQ queue instead of exposing REST endpoints.
+Pranav: We can't — the infrastructure needs to be ready before the client demo. I'm making the decision to go event-driven. Sudeep will need to refactor his payment service code to consume from a RabbitMQ queue instead of exposing REST endpoints.
 
-Sarah Chen: That's going to add to his workload when he returns. Can we document exactly what he needs to change?
+Mahika Datta: That's going to add to his workload when he returns. Can we document exactly what he needs to change?
 
-Ravi Mehta: Yes. Pranav needs to: one, refactor the payment-processing service from REST to event consumer. Two, implement dead letter queue handling for failed payment events. Three, update the integration tests to work with the message broker instead of HTTP calls.
+Pranav: Yes. Sudeep needs to: one, refactor the payment-processing service from REST to event consumer. Two, implement dead letter queue handling for failed payment events. Three, update the integration tests to work with the message broker instead of HTTP calls.
 
 Lisa Park: I can write the message publisher on the order-management side so at least that's ready when he starts.
 
-Ravi Mehta: Perfect. Now, another decision — the notification service. Originally Pranav was going to use SendGrid for emails. But marketing just told us they want SMS notifications too. I'm adding Twilio integration to the scope.
+Pranav: Perfect. Now, another decision — the notification service. Originally Sudeep was going to use SendGrid for emails. But marketing just told us they want SMS notifications too. I'm adding Twilio integration to the scope.
 
 Anil Kumar: That's a new dependency. We need Twilio credentials in our secrets vault.
 
-Ravi Mehta: I'll handle the Twilio account setup. Pranav just needs to implement the notification dispatcher that routes to email versus SMS based on user preferences. Medium priority, deadline May 22nd.
+Pranav: I'll handle the Twilio account setup. Sudeep just needs to implement the notification dispatcher that routes to email versus SMS based on user preferences. Medium priority, deadline May 23rd.
 
-Sarah Chen: So we're adding another task for Pranav. That's now five items on his plate.
+Mahika Datta: So we're adding another task for Sudeep. That's now five items on his plate.
 
-Ravi Mehta: It is what it is. The architecture change is the big one — that's critical. The rest builds on top.
+Pranav: It is what it is. The architecture change is the big one — that's critical. The rest builds on top.
 
 Lisa Park: One more thing — I found a potential memory leak in the connection pooling for the payment service. It's not crashing anything yet, but under the new event-driven load it could become a problem.
 
-Ravi Mehta: Log it as a high severity blocker. Pranav needs to fix the connection pool configuration before we go live with the queue consumer. If the pool leaks while processing async events, we'll get cascading failures.
+Pranav: Log it as a high severity blocker. Sudeep needs to fix the connection pool configuration before we go live with the queue consumer. If the pool leaks while processing async events, we'll get cascading failures.
 
 Anil Kumar: Also — I noticed the payment service doesn't have health check endpoints. Kubernetes needs those for liveness and readiness probes. Without them, the pods will just get killed randomly.
 
-Ravi Mehta: Good catch. Pranav needs to add /health and /ready endpoints. That's a low-effort task but it blocks the Kubernetes deployment.
+Pranav: Good catch. Sudeep needs to add /health and /ready endpoints. That's a low-effort task but it blocks the Kubernetes deployment.
 
-Sarah Chen: Should I flag that as a blocker or a task?
+Mahika Datta: Should I flag that as a blocker or a task?
 
-Ravi Mehta: Task — high priority since it blocks deployment. Deadline May 20th so Anil can test the Helm charts.
+Pranav: Task — high priority since it blocks deployment. Deadline May 21st so Anil can test the Helm charts.
 
-Sarah Chen: Got it. Anything else?
+Mahika Datta: Got it. Anything else?
 
-Ravi Mehta: One last thing. We need a follow-up meeting with Pranav on May 19th — his first day back — to walk him through all these architecture changes. Thirty minutes should be enough.
+Pranav: One last thing. We need a follow-up meeting with Sudeep on May 20th — his first day back — to walk him through all these architecture changes. Thirty minutes should be enough.
 
-Sarah Chen: I'll schedule that. Morning slot, 10 AM. 
+Mahika Datta: I'll schedule that. Morning slot, 10 AM. 
 
-Ravi Mehta: Also schedule a payment service code review for May 21st. We need to review his webhook implementation before the client demo.
+Pranav: Also schedule a payment service code review for May 22nd. We need to review his webhook implementation before the client demo.
 
-Sarah Chen: Done. Alright, let's wrap up. Key decisions: switching to event-driven architecture, adding Twilio for notifications, health endpoints needed for K8s. All documented.
+Mahika Datta: Done. Alright, let's wrap up. Key decisions: switching to event-driven architecture, adding Twilio for notifications, health endpoints needed for K8s. All documented.

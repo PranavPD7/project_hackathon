@@ -10,6 +10,13 @@ export default function SchedulerPage() {
   const [emergency, setEmergency] = useState({
     reason: "",
     affected_task_ids: "",
+    user: "",
+    calendar_provider: "",
+    meeting_title: "",
+    meeting_date: "",
+    meeting_start_hour: "",
+    meeting_duration: 60,
+    meeting_attendees: "",
   });
   const [recovery, setRecovery] = useState({ resolved_task_ids: "", top_n: 5 });
   const [topN, setTopN] = useState(5);
@@ -63,8 +70,15 @@ export default function SchedulerPage() {
       {tab === "emergency" && (
         <article className="panel stack">
           <h3>Emergency override</h3>
+          <input
+            placeholder="Affected user (e.g. Pranav)"
+            value={emergency.user}
+            onChange={(e) =>
+              setEmergency((prev) => ({ ...prev, user: e.target.value }))
+            }
+          />
           <textarea
-            placeholder="Reason"
+            placeholder="Reason for emergency"
             value={emergency.reason}
             onChange={(e) =>
               setEmergency((prev) => ({ ...prev, reason: e.target.value }))
@@ -80,6 +94,59 @@ export default function SchedulerPage() {
               }))
             }
           />
+          <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 12, marginTop: 4 }}>
+            <label style={{ fontSize: 13, opacity: 0.7, marginBottom: 6, display: "block" }}>Emergency Meeting (optional)</label>
+            <input
+              placeholder="Meeting title (e.g. P0 Incident War Room)"
+              value={emergency.meeting_title}
+              onChange={(e) => setEmergency((prev) => ({ ...prev, meeting_title: e.target.value }))}
+            />
+            <div className="row" style={{ gap: 8, marginTop: 6 }}>
+              <input
+                type="date"
+                value={emergency.meeting_date}
+                onChange={(e) => setEmergency((prev) => ({ ...prev, meeting_date: e.target.value }))}
+                style={{ flex: 1 }}
+              />
+              <input
+                type="number"
+                min="0"
+                max="23"
+                placeholder="Hour (e.g. 12)"
+                value={emergency.meeting_start_hour}
+                onChange={(e) => setEmergency((prev) => ({ ...prev, meeting_start_hour: e.target.value }))}
+                style={{ width: 100 }}
+              />
+              <input
+                type="number"
+                min="15"
+                max="240"
+                placeholder="Min"
+                value={emergency.meeting_duration}
+                onChange={(e) => setEmergency((prev) => ({ ...prev, meeting_duration: Number(e.target.value) }))}
+                style={{ width: 70 }}
+              />
+            </div>
+            <input
+              placeholder="Attendee emails, comma separated (optional)"
+              value={emergency.meeting_attendees}
+              onChange={(e) => setEmergency((prev) => ({ ...prev, meeting_attendees: e.target.value }))}
+              style={{ marginTop: 6 }}
+            />
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            <label style={{ fontSize: 13, opacity: 0.7 }}>Calendar:</label>
+            {["google", "teams"].map((p) => (
+              <button
+                key={p}
+                className={emergency.calendar_provider === p ? "solid-btn" : "outline-btn"}
+                style={{ padding: "4px 12px", fontSize: 12 }}
+                onClick={() => setEmergency((prev) => ({ ...prev, calendar_provider: p }))}
+              >
+                {p === "google" ? "Google" : "Teams"}
+              </button>
+            ))}
+          </div>
           <button
             className="solid-btn"
             onClick={() =>
@@ -91,6 +158,15 @@ export default function SchedulerPage() {
                         .split("\n")
                         .map((v) => v.trim())
                         .filter(Boolean)
+                    : null,
+                  user: emergency.user.trim() || null,
+                  calendar_provider: emergency.calendar_provider || null,
+                  meeting_title: emergency.meeting_title.trim() || null,
+                  meeting_date: emergency.meeting_date || null,
+                  meeting_start_hour: emergency.meeting_start_hour ? Number(emergency.meeting_start_hour) : null,
+                  meeting_duration: emergency.meeting_duration || 60,
+                  meeting_attendees: emergency.meeting_attendees.trim()
+                    ? emergency.meeting_attendees.split(",").map((v) => v.trim()).filter(Boolean)
                     : null,
                 }),
               )

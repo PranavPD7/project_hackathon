@@ -17,6 +17,15 @@ const SESSION_KEY = "meetingiq_session";
 function LoginScreen({ onLogin }) {
   const [mode, setMode] = useState("User");
   const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
+
+  const handleLogin = () => {
+    const cleaned = mode === "Manager" ? "Manager" : username.trim();
+    if (!cleaned) return;
+    const emailVal = mode === "Manager" ? "" : email.trim();
+    if (mode === "User" && !emailVal) return;
+    onLogin({ username: cleaned, email: emailVal, mode });
+  };
 
   return (
     <div className="login-shell">
@@ -45,28 +54,31 @@ function LoginScreen({ onLogin }) {
           </div>
 
           {mode === "User" ? (
-            <input
-              className="field"
-              placeholder="Your name"
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && username.trim()) {
-                  onLogin({ username: username.trim(), mode });
-                }
-              }}
-            />
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <input
+                className="field"
+                placeholder="Your name"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+              />
+              <input
+                className="field"
+                type="email"
+                placeholder="Email (for reminders & invites)"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleLogin();
+                }}
+              />
+            </div>
           ) : (
             <div className="hint-box">Signed in as Manager (team admin).</div>
           )}
 
           <button
             className="solid-btn wide"
-            onClick={() => {
-              const cleaned = mode === "Manager" ? "Manager" : username.trim();
-              if (!cleaned) return;
-              onLogin({ username: cleaned, mode });
-            }}
+            onClick={handleLogin}
           >
             Sign In
           </button>
